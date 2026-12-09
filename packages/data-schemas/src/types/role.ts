@@ -70,6 +70,7 @@ export interface IRole extends Document {
     };
     [PermissionTypes.MARKETPLACE]?: {
       [Permissions.USE]?: boolean;
+      [Permissions.PUBLISH]?: boolean;
     };
     [PermissionTypes.FILE_SEARCH]?: {
       [Permissions.USE]?: boolean;

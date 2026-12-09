@@ -637,6 +637,17 @@ export async function updateInterfacePermissions(
           defaultPerms[PermissionTypes.MARKETPLACE]?.[Permissions.USE],
           defaults.marketplace?.use,
         ),
+        ...((typeof interfaceConfig?.marketplace === 'object' &&
+          'publish' in interfaceConfig.marketplace) ||
+        !existingPermissions?.[PermissionTypes.MARKETPLACE]
+          ? {
+              [Permissions.PUBLISH]: getPermissionValue(
+                loadedInterface.marketplace?.publish,
+                defaultPerms[PermissionTypes.MARKETPLACE]?.[Permissions.PUBLISH],
+                defaults.marketplace?.publish,
+              ),
+            }
+          : {}),
       },
       [PermissionTypes.FILE_SEARCH]: {
         [Permissions.USE]: getPermissionValue(
@@ -937,6 +948,16 @@ export async function updateInterfacePermissions(
             getConfigPublic(loadedInterface.skills),
             defaultPerms[PermissionTypes.SKILLS]?.[Permissions.SHARE_PUBLIC],
             skillsDefaultPublic,
+          ),
+        },
+      ],
+      [
+        PermissionTypes.MARKETPLACE,
+        {
+          [Permissions.PUBLISH]: getPermissionValue(
+            loadedInterface.marketplace?.publish,
+            defaultPerms[PermissionTypes.MARKETPLACE]?.[Permissions.PUBLISH],
+            defaults.marketplace?.publish,
           ),
         },
       ],
