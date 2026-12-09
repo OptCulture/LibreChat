@@ -4,6 +4,8 @@ import { SkillsScope, isEphemeralAgentId, resolveAgentSkillsScope } from 'librec
 import { formatSkillCatalog, SkillToolDefinition, ReadFileToolDefinition } from '@librechat/agents';
 import type {
   Agent,
+  SkillSource,
+  SkillLearningMode,
   CodeWorkspaceOperation,
   CodeWorkspaceDescriptor,
 } from 'librechat-data-provider';
@@ -67,6 +69,9 @@ export type TGetSkillByName = (
   userInvocable?: boolean;
   /** True for deployment-directory skills that are loaded in memory. */
   deployment?: boolean;
+  source?: SkillSource;
+  /** The author's learning mode; absent means the admin default. */
+  learning?: SkillLearningMode;
 } | null>;
 
 /** List skill summaries for catalog injection (paginated, omits body/frontmatter). */
@@ -1114,6 +1119,9 @@ export interface ResolveManualSkillsParams {
      * Defaults to `true` when omitted.
      */
     userInvocable?: boolean;
+    source?: SkillSource;
+    /** The author's learning mode; absent means the admin default. */
+    learning?: SkillLearningMode;
   } | null>;
   /** ACL-accessible skill IDs for this user (already scoped by `scopeSkillIds`). */
   accessibleSkillIds: Types.ObjectId[];
@@ -1156,6 +1164,12 @@ export interface ResolvedSkillPrime {
    * union these into the agent's effective tool set for the turn.
    */
   allowedTools?: string[];
+  /** Where the skill's definition came from; only `inline` skills are editable in place. */
+  source?: SkillSource;
+  /** Id of the skill's author, as a string. */
+  author?: string;
+  /** The author's learning mode; absent means the admin default. */
+  learning?: SkillLearningMode;
   /** Runtime code-file root selected for the agent's active execution route. */
   codeFileLocation?: CodeFileLocation;
 }
@@ -1285,9 +1299,14 @@ export async function resolveManualSkills(
           body: skill.body,
           version: skill.version,
           frontmatter: skill.frontmatter,
+          source: skill.source,
+          author: skill.author.toString(),
         };
         if (skill.allowedTools !== undefined) {
           resolved.allowedTools = skill.allowedTools;
+        }
+        if (skill.learning !== undefined) {
+          resolved.learning = skill.learning;
         }
         return resolved;
       } catch {
@@ -1322,6 +1341,9 @@ export interface ResolveAlwaysApplySkillsParams {
       allowedTools?: string[];
       version?: number;
       deployment?: boolean;
+      source?: SkillSource;
+      /** The author's learning mode; absent means the admin default. */
+      learning?: SkillLearningMode;
     }>;
     has_more?: boolean;
     after?: string | null;
@@ -1447,9 +1469,14 @@ export async function resolveAlwaysApplySkills(
         body: skill.body,
         version: skill.version,
         frontmatter: skill.frontmatter,
+        source: skill.source,
+        author: skill.author.toString(),
       };
       if (skill.allowedTools !== undefined) {
         prime.allowedTools = skill.allowedTools;
+      }
+      if (skill.learning !== undefined) {
+        prime.learning = skill.learning;
       }
       resolved.push(prime);
     }

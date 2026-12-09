@@ -3410,7 +3410,7 @@ describe('initializeAgent — manual skill priming (Phase 3)', () => {
       { ...db, listSkillsByAccess: emptyListSkillsByAccess, getSkillByName },
     );
 
-    expect(result.manualSkillPrimes).toEqual([
+    expect(result.manualSkillPrimes).toMatchObject([
       { _id: skillId, name: 'brand-guidelines', body: '# Brand guidelines\nUse blue.' },
     ]);
     /* `preferUserInvocable` keeps name-collision lookups consistent with
@@ -3473,7 +3473,7 @@ describe('initializeAgent — manual skill priming (Phase 3)', () => {
       { ...db, listSkillsByAccess: emptyListSkillsByAccess, getSkillByName },
     );
 
-    expect(result.manualSkillPrimes).toEqual([
+    expect(result.manualSkillPrimes).toMatchObject([
       {
         _id: skillId,
         name: 'brand-guidelines',
