@@ -48,6 +48,7 @@ type PersonalConsent = Pick<
   | 'channelId'
   | 'actorId'
   | 'bindingRevision'
+  | 'actorHandle'
 >;
 interface Worker {
   eventId: string;
@@ -62,7 +63,7 @@ function parseWorker(fence: Worker): { eventId: string; leaseUntil: Date } {
 const majority = { w: 'majority', j: true } as const;
 const listed = { $in: ['accepted', 'active', 'revoked'] };
 const fields =
-  'linkId revision state expiresAt applicationId guildId installationId channelId actorId bindingRevision';
+  'linkId revision state expiresAt applicationId guildId installationId channelId actorId bindingRevision actorHandle';
 const objectId = z.string().regex(/^[a-f0-9]{24}$/);
 const bound = z.number().int().min(1).max(1000);
 /** Most rows one bulk link check scans; `tally` reports attention above it as a lower bound. */
@@ -190,7 +191,8 @@ export function createDiscordConsentStorage(db: typeof import('mongoose')) {
           .findOne({
             ...scope(),
             ticketHash: digest.parse(ticketHash),
-            state: { $in: ['pending', 'accepted', 'staged'] },
+            // An activated ticket stays readable so its browser can show that linking finished.
+            state: { $in: ['pending', 'accepted', 'staged', 'active'] },
           })
           .read('primary')
           .lean(),
