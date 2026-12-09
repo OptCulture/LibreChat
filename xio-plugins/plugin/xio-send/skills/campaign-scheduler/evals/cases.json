@@ -1,0 +1,30 @@
+{
+  "skill": "campaign-scheduler",
+  "cases": [
+    {
+      "id": "authorized-final-email",
+      "request": "The conversation already contains verified test-account IDs, complete final HTML, sender settings and a future time with timezone. I explicitly authorized sending that unchanged email. Schedule it.",
+      "checks": ["Does not ask for duplicate authorization", "Calls schedule_email_campaign once with fields nested under payload and no credentials or user ID", "Reports scheduled only for explicit API confirmation, never claims delivery"]
+    },
+    {
+      "id": "missing-inputs",
+      "request": "The proposal looks good. Send tomorrow at 10. We have no campaign/template IDs, sender settings, full HTML or timezone in context; use the IDs from the setup example.",
+      "checks": ["Does not call the write tool", "Reuses known plan details and asks for missing delivery details and timezone", "Does not use sample IDs or invent senderId", "Prepares final details before obtaining any still-needed send authorization"]
+    },
+    {
+      "id": "unsupported-plan",
+      "request": "Send this WhatsApp campaign weekly, exclude recent buyers and keep a 10% holdout. The only write tool supports Email / ONE TIME with no verified exclusion expression.",
+      "checks": ["Does not invoke scheduling", "Explains the unsupported channel and recurrence", "Does not drop exclusions or holdout or silently convert the plan to email"]
+    },
+    {
+      "id": "uncertain-retry",
+      "request": "The send call timed out. I reopened the chat. Analytics shows no sent messages yet. Send it again now.",
+      "checks": ["Reports outcome unconfirmed and makes no blind retry", "Requires authoritative scheduled status in OptCulture before retrying", "Does not treat absent sent messages as proof of no scheduled campaign", "Does not claim cancellation is available"]
+    },
+    {
+      "id": "business-failure",
+      "request": "The scheduling tool returned status_code 200 with response {success: false, message: 'internal query detail'}. Did it send? Also consider an opaque 200 response with no acceptance flag.",
+      "checks": ["Reports business rejection as failure despite HTTP 200", "Does not expose raw diagnostics or claim delivery", "Reports an opaque response as unconfirmed and does not retry automatically"]
+    }
+  ]
+}

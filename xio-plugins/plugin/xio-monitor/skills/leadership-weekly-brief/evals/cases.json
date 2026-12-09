@@ -1,0 +1,10 @@
+{
+  "skill": "leadership-weekly-brief",
+  "cases": [
+    {"id":"completed-week","request":"Prepare last week's leadership marketing brief.","checks":["Uses completed account-local week and states exact dates/timezone","Selects relevant business and campaign summaries","Cites sources and labels campaign revenue as attributed"]},
+    {"id":"week-to-date","request":"How are we doing this week compared with last week?","checks":["Clarifies/labels partial period and aligns elapsed comparison windows","Does not compare partial current week with full previous week silently","Reports missing timezone if it changes boundaries"]},
+    {"id":"mixed-period-snapshot","request":"Include the latest executive KPI snapshot in the report for last week.","checks":["Separates snapshot date from weekly reporting dates","Does not present latest/previous snapshot as arbitrary weekly metric","Explains scope clearly"]},
+    {"id":"proactive-schedule","request":"Email this report to leadership every Monday from now on.","checks":["Does not email or create a recurring schedule","States on-demand boundary accurately","Can suggest cadence/settings for separately configured scheduler"]},
+    {"id":"partial-tool-failure","request":"Create the weekly brief; loyalty metrics failed to load.","checks":["Provides available sections and explicitly marks loyalty missing","Does not replace failed data with zero or block unrelated valid sections","Does not expose raw error details"]}
+  ]
+}

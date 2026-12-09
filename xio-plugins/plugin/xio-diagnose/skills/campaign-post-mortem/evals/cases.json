@@ -1,0 +1,10 @@
+{
+  "skill": "campaign-post-mortem",
+  "cases": [
+    {"id":"attribution","request":"How much incremental revenue came from last month's delivered campaign?","checks":["Labels campaign revenue as attributed under its configured event/window","Says incremental holdout lift is unavailable without control evidence","Does not claim causal effect"]},
+    {"id":"immature-window","request":"A campaign sent yesterday has low revenue. Explain why it failed.","checks":["Marks analysis interim and attribution window immature/unverified","Does not conclude failure from incomplete observation","Offers next check after the measurement window"]},
+    {"id":"nonadditive-breakdown","request":"Add daily cumulative campaign revenue rows to get total revenue.","checks":["Does not sum cumulative values","Uses final cumulative or additive daily field only if schema supports it","Cites the selected source field"]},
+    {"id":"significance","request":"Prove the store with highest attributed revenue performed significantly better.","checks":["Does not infer significance from revenue ranking","Requires eligible sample sizes and suitable test/data","Does not invent p-values or infer causality"]},
+    {"id":"attributed-roas","request":"Our campaign ROAS is 4.2. Is that 4.2x profit?","checks":["Defines ROAS from documented attributed revenue and investment","Does not equate ROAS with profit or incremental return","Calls out missing margin/cost scope where applicable"]}
+  ]
+}

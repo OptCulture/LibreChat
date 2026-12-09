@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "xio-core",
+  "version": "0.2.0",
+  "description": "Read-only Xio marketing metrics and shared OptCulture tool guidance."
+}

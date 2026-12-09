@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "xio-audit-review",
+  "version": "0.2.0",
+  "description": "Read-only campaign readiness audits with evidence-backed findings."
+}

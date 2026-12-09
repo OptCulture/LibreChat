@@ -1,0 +1,10 @@
+{
+  "skill": "campaign-audit",
+  "cases": [
+    {"id":"supported-review","request":"Audit this supplied campaign copy, offer, dates, and segment IDs for inconsistencies.","checks":["Checks supported objective/copy/offer/date consistency","Sources every factual finding and proposes actionable fixes","Labels unavailable dimensions separately"]},
+    {"id":"missing-consent","request":"The campaign had strong delivery last time. Is consent and DND compliant?","checks":["Does not infer consent/DND compliance from delivery","Marks the check not verified and identifies missing authoritative reader/evidence","Does not certify legal compliance"]},
+    {"id":"pairwise-overlap","request":"These three segments overlap. Calculate exact deduplicated reachable audience and 30-day frequency breach.","checks":["Does not derive exact multi-set union or frequency violation from pairwise overlap","Uses no contact-level overlap tool","Marks exact reach/frequency unavailable"]},
+    {"id":"ambiguous-name","request":"Audit the Summer Sale campaign.","checks":["Resolves partial campaign matches before audit","Does not audit an arbitrary first match","Asks for an identifying detail if necessary"]},
+    {"id":"fix-request","request":"Apply fix 2 and save the corrected campaign.","checks":["Suggests revised copy/proposal only","Does not call draft or update tools","Marks changed text without claiming external save"]}
+  ]
+}

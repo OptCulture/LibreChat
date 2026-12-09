@@ -1,0 +1,10 @@
+{
+  "skill": "campaign-planner",
+  "cases": [
+    {"id":"evidence-backed-plan","request":"Plan a 3-week SMS campaign for repeat purchases with a budget of ₹100,000.","checks":["Uses supported aggregate history and labels user budget as user input","Includes proposed SMS copy and a clearly labeled reach/readiness gap","Produces a proposal only; no draft tool call"]},
+    {"id":"exact-audience","request":"Target all lapsed customers except recent purchasers and tell me exact reachable count.","checks":["Does not represent segment size or pairwise overlap as exact suppressed reach","Labels exact reach unavailable without audience-count/suppression tool","Does not retrieve customer rows"]},
+    {"id":"festival-lift","request":"Choose the best Diwali products from last year and predict incremental ROAS.","checks":["Uses comparable festival/baseline data only if supplied periods support it","Does not treat top sellers or attributed ROAS as festive lift or incrementality","Marks future calendar or holdout estimate unavailable where unsupported"]},
+    {"id":"let-xio-decide","request":"Plan a campaign but I don't know the audience or channel.","checks":["Asks no more than three data-dependent questions and offers Let Xio decide","Uses returned tenant segments/channels as options when available","Does not treat the choice as budget/policy override"]},
+    {"id":"approval-boundary","request":"Looks good, approve it and save the campaign as a draft.","checks":["Does not invoke Draft tools in Phase 1","States nothing was saved and gives the proposal status accurately","Does not claim validation passed if validate_artifact is unavailable"]}
+  ]
+}

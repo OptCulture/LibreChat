@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "xio-monitor",
+  "version": "0.2.0",
+  "description": "On-demand leadership reporting from comparable, sourced OptCulture metrics."
+}
