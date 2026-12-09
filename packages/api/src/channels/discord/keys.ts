@@ -28,6 +28,8 @@ export interface DiscordKeyring {
   /** Inbox routing keys, current first: a redelivery matches a fingerprint under either key. */
   routes(): Buffer[];
   mac(purpose: DiscordMacPurpose, data: string): Buffer;
+  /** The MAC under every live key, current first, for values a user may still hold. */
+  macs(purpose: DiscordMacPurpose, data: string): Buffer[];
   verify(purpose: DiscordMacPurpose, data: string, mac: Buffer): boolean;
 }
 
@@ -180,6 +182,9 @@ export function createDiscordKeyring(deps: {
     },
     mac(purpose, data) {
       return sign(current().subkey(purpose), data);
+    },
+    macs(purpose, data) {
+      return readers().map((key) => sign(key.subkey(purpose), data));
     },
     verify(purpose, data, mac) {
       if (mac.length !== 32) return false;
