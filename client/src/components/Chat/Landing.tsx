@@ -2,7 +2,8 @@ import { useMemo, useCallback, useState, useEffect, useRef } from 'react';
 import { HatGlasses } from 'lucide-react';
 import { easings } from '@react-spring/web';
 import { EModelEndpoint } from 'librechat-data-provider';
-import { BirthdayIcon, TooltipAnchor, SplitText, useRemScale } from '@librechat/client';
+import { BirthdayIcon, TooltipAnchor, SplitText, useRemScale, cn } from '@librechat/client';
+import type { ReactNode } from 'react';
 import { useChatContext, useAgentsMapContext, useAssistantsMapContext } from '~/Providers';
 import Description, { isHtmlDescription } from '~/components/ui/Description';
 import { useGetEndpointsQuery, useGetStartupConfig } from '~/data-provider';
@@ -37,7 +38,17 @@ function getTextSizeClass(text: string | undefined | null) {
   return 'text-lg sm:text-base';
 }
 
-export default function Landing({ centerFormOnLanding }: { centerFormOnLanding: boolean }) {
+export default function Landing({
+  centerFormOnLanding,
+  starters,
+  maximizeChatSpace = false,
+}: {
+  centerFormOnLanding: boolean;
+  /** Conversation starters shown as cards under the greeting; the composer then docks below. */
+  starters?: ReactNode;
+  /** The full-width chat preference, so the cards keep the composer's width. */
+  maximizeChatSpace?: boolean;
+}) {
   const { conversation } = useChatContext();
   const agentsMap = useAgentsMapContext();
   const assistantMap = useAssistantsMapContext();
@@ -160,6 +171,90 @@ export default function Landing({ centerFormOnLanding }: { centerFormOnLanding: 
   const greetingText = isTemporary
     ? localize('com_ui_temporary')
     : (resolvedWelcome ?? scheduledGreeting);
+
+  const entityIcon = isTemporary ? (
+    <div className={containerClassName}>
+      <HatGlasses className="text-text-primary h-2/3 w-2/3" aria-hidden="true" />
+    </div>
+  ) : (
+    <div className={containerClassName}>
+      <ConvoIcon
+        agentsMap={agentsMap}
+        assistantMap={assistantMap}
+        conversation={conversation}
+        endpointsConfig={endpointsConfig}
+        containerClassName="flex size-full items-center justify-center"
+        context="landing"
+        className="h-2/3 w-2/3"
+        size={54}
+      />
+    </div>
+  );
+
+  const birthdayIcon = startupConfig?.showBirthdayIcon ? (
+    <TooltipAnchor
+      className="absolute inset-e-2 bottom-[1.6875rem]"
+      description={localize('com_ui_happy_birthday')}
+      aria-label={localize('com_ui_happy_birthday')}
+    >
+      <BirthdayIcon />
+    </TooltipAnchor>
+  ) : null;
+
+  if (starters != null) {
+    const title = name || greetingText;
+    return (
+      <div className="flex h-full w-full flex-col items-center overflow-y-auto pt-21 pb-6">
+        <div ref={contentRef} className="flex w-full flex-col items-center px-2">
+          {showIcon && (
+            <div className="bg-surface-card border-border-light shadow-brand-purple/15 relative flex size-16 items-center justify-center rounded-2xl border shadow-lg">
+              <div className="size-13.5 dark:after:shadow-none">{entityIcon}</div>
+              {birthdayIcon}
+            </div>
+          )}
+          {/* SplitText and Description inherit their type and color from these wrappers. */}
+          <div className="text-text-primary mt-4 text-center text-4xl font-semibold">
+            <SplitText
+              key={`split-text-${title}${!name && user?.name ? '-user' : ''}`}
+              text={title}
+              delay={50}
+              textAlign="center"
+              animationFrom={greetingAnimationFrom}
+              animationTo={greetingAnimationTo}
+              easing={easings.easeOutCubic}
+              threshold={0}
+              rootMargin="0px"
+              onLineCountChange={handleLineCountChange}
+              onLetterAnimationComplete={handleTitleSettled}
+            />
+          </div>
+          {description ? (
+            <div className="animate-fadeIn text-text-secondary mt-2 max-w-136 text-center text-base font-normal">
+              <Description
+                allowMedia
+                description={description}
+                className={
+                  descriptionIsHTML ? '[&_img]:inline-block [&_img]:h-4 [&_img]:w-4' : undefined
+                }
+              />
+            </div>
+          ) : null}
+          {/* The composer's own width at every breakpoint (see the composer frame), so the
+              cards line up with it. */}
+          <div
+            className={cn(
+              'mx-auto mt-18 w-full sm:px-2',
+              maximizeChatSpace
+                ? 'max-w-full'
+                : 'sm:max-w-[min(48rem,100cqw_-_2rem)] xl:max-w-[min(56rem,100cqw_-_2rem)]',
+            )}
+          >
+            {starters}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

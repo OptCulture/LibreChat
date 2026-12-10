@@ -8,6 +8,8 @@ const mockParams = jest.fn();
 const mockConversation = jest.fn();
 const mockChatFormProps = jest.fn();
 const mockAskHostSaveDrafts = jest.fn();
+const mockLandingProps = jest.fn();
+let mockStarters: string[] = [];
 
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
@@ -71,7 +73,13 @@ jest.mock('../Footer', () => ({
   useConfiguredFooter: () => mockConfiguredFooter,
   useLandingFooter: () => mockLandingFooter,
 }));
-jest.mock('../Landing', () => ({ __esModule: true, default: () => <div /> }));
+jest.mock('../Landing', () => ({
+  __esModule: true,
+  default: (props: Record<string, unknown>) => {
+    mockLandingProps(props);
+    return <div />;
+  },
+}));
 jest.mock('~/components/Lia', () => ({ __esModule: true, default: () => null }));
 jest.mock('../Input/ChatForm', () => ({
   __esModule: true,
@@ -81,7 +89,11 @@ jest.mock('../Input/ChatForm', () => ({
     return <div />;
   },
 }));
-jest.mock('../Input/ConversationStarters', () => ({ __esModule: true, default: () => <div /> }));
+jest.mock('../Input/ConversationStarters', () => ({
+  __esModule: true,
+  default: () => <div data-testid="conversation-starters" />,
+  useConversationStarters: () => mockStarters,
+}));
 jest.mock('~/components/Projects/ProjectBadge', () => ({
   __esModule: true,
   default: ({ projectId }: { projectId: string }) => <div data-testid={`project-${projectId}`} />,
@@ -314,5 +326,41 @@ describe('ChatView project badge', () => {
 
     expect(screen.queryByTestId(/^project-/)).not.toBeInTheDocument();
     expect(container.querySelector('[data-chat-pane="0"]')).not.toHaveClass('pt-9');
+  });
+});
+
+describe('ChatView conversation starters', () => {
+  beforeEach(() => {
+    mockParams.mockReturnValue({});
+    mockConversation.mockReturnValue(null);
+    mockConfiguredFooter = false;
+    mockLandingFooter = true;
+    mockStarters = [];
+    mockChatFormProps.mockClear();
+    mockLandingProps.mockClear();
+  });
+
+  test('keeps the centred composer and no welcome-screen cards when there are no starters', () => {
+    render(<ChatView />);
+
+    expect(mockLandingProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ centerFormOnLanding: true, starters: undefined }),
+    );
+    expect(mockChatFormProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ centerFormOnLanding: true }),
+    );
+  });
+
+  test('shows starters on the welcome screen and docks the composer below them', () => {
+    mockStarters = ['[Performance Audit] Review my recent campaigns.'];
+
+    render(<ChatView />);
+
+    expect(mockLandingProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ centerFormOnLanding: false, starters: expect.anything() }),
+    );
+    expect(mockChatFormProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ centerFormOnLanding: false }),
+    );
   });
 });

@@ -67,6 +67,11 @@ jest.mock('../Footer', () => ({
   useConfiguredFooter: () => false,
   useLandingFooter: () => true,
 }));
+jest.mock('../Input/ConversationStarters', () => ({
+  __esModule: true,
+  default: () => null,
+  useConversationStarters: () => [],
+}));
 
 describe('ChatView message list', () => {
   test('hands the screen the on-demand list and no message slots', () => {

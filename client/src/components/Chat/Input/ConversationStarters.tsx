@@ -1,6 +1,7 @@
 import { useMemo, useCallback } from 'react';
 import { EModelEndpoint } from 'librechat-data-provider';
 import { ChatStarters } from '@librechat/chat/components';
+import type { TAgentsMap, TAssistantsMap } from 'librechat-data-provider';
 import {
   useGetAssistantDocsQuery,
   useGetEndpointsQuery,
@@ -10,10 +11,19 @@ import { useChatContext, useAgentsMapContext, useAssistantsMapContext } from '~/
 import { getIconEndpoint, getEntity, getModelSpec } from '~/utils';
 import { useSubmitMessage } from '~/hooks';
 
-const ConversationStarters = () => {
+/**
+ * The conversation starters the welcome screen offers for the current conversation: the
+ * agent's or assistant's own, else the model spec's. Takes the maps to read the entity from,
+ * so a caller that holds a more current map than the context (ChatView) can pass it.
+ */
+export function useConversationStarters({
+  agentsMap,
+  assistantMap,
+}: {
+  agentsMap?: TAgentsMap;
+  assistantMap?: TAssistantsMap;
+}): string[] {
   const { conversation } = useChatContext();
-  const agentsMap = useAgentsMapContext();
-  const assistantMap = useAssistantsMapContext();
   const { data: endpointsConfig } = useGetEndpointsQuery();
   const { data: startupConfig } = useGetStartupConfig();
 
@@ -46,7 +56,7 @@ const ConversationStarters = () => {
     [conversation?.spec, startupConfig],
   );
 
-  const conversation_starters = useMemo(() => {
+  return useMemo(() => {
     if (entity?.conversation_starters?.length) {
       return entity.conversation_starters;
     }
@@ -61,6 +71,12 @@ const ConversationStarters = () => {
 
     return documentsMap.get(entity?.id ?? '')?.conversation_starters ?? [];
   }, [documentsMap, isAgent, entity, modelSpec]);
+}
+
+const ConversationStarters = ({ className }: { className?: string }) => {
+  const agentsMap = useAgentsMapContext();
+  const assistantMap = useAssistantsMapContext();
+  const conversation_starters = useConversationStarters({ agentsMap, assistantMap });
 
   const { submitMessage } = useSubmitMessage();
   const sendConversationStarter = useCallback(
@@ -68,7 +84,13 @@ const ConversationStarters = () => {
     [submitMessage],
   );
 
-  return <ChatStarters starters={conversation_starters} onSelect={sendConversationStarter} />;
+  return (
+    <ChatStarters
+      starters={conversation_starters}
+      onSelect={sendConversationStarter}
+      className={className}
+    />
+  );
 };
 
 export default ConversationStarters;
