@@ -100,6 +100,10 @@ const userSchema: Schema<IUser> = new Schema<IUser>(
     appleId: {
       type: String,
     },
+    /** Stable P3 user id (`sub` of a P3 SSO assertion) for users signed in through P3 */
+    p3Id: {
+      type: String,
+    },
     plugins: {
       type: Array,
     },
@@ -266,6 +270,7 @@ const oAuthIdFields = [
   'githubId',
   'discordId',
   'appleId',
+  'p3Id',
 ] as const;
 
 for (const field of oAuthIdFields) {
