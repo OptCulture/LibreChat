@@ -6,10 +6,16 @@ import { MemoryRouter } from 'react-router-dom';
 import { MessagesSquare, NotebookPen } from 'lucide-react';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { TCustomSidebarConfig } from 'librechat-data-provider';
 import type { NavLink } from '~/common';
 import { ActivePanelProvider, DEFAULT_PANEL, activePanelAtom } from '~/Providers';
 
 const mockNewConversation = jest.fn();
+let mockCustomSidebar: TCustomSidebarConfig | undefined;
+
+jest.mock('~/data-provider', () => ({
+  useGetStartupConfig: () => ({ data: { interface: { customSidebar: mockCustomSidebar } } }),
+}));
 const mockClearMessagesCache = jest.fn();
 
 jest.mock('~/store', () => {
@@ -143,6 +149,51 @@ describe('ExpandedPanel', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     localStorage.clear();
+    mockCustomSidebar = undefined;
+  });
+
+  it('falls back to chat history when the selected MCP panel is no longer listed', () => {
+    renderPanel({ expanded: true, initialPanel: 'mcp-builder' });
+    expect(screen.getByRole('button', { name: 'com_ui_chat_history' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  describe('rail New Chat with customSidebar.showNewChatAtTop', () => {
+    it('keeps the rail icon when the layout is unset or the setting is false', () => {
+      renderPanel({ expanded: true });
+      expect(screen.getByTestId('new-chat-button')).toBeInTheDocument();
+
+      mockCustomSidebar = { showNewChatAtTop: false };
+      renderPanel({ expanded: true });
+      expect(screen.getAllByTestId('new-chat-button')).toHaveLength(2);
+    });
+
+    it('drops the rail icon while the chat history panel shows its own New Chat row', () => {
+      mockCustomSidebar = { showNewChatAtTop: true };
+      renderPanel({ expanded: true });
+      expect(screen.queryByTestId('new-chat-button')).not.toBeInTheDocument();
+    });
+
+    it('keeps the rail icon while collapsed or on another panel', () => {
+      mockCustomSidebar = { showNewChatAtTop: true };
+      const { unmount } = renderPanel({ expanded: false });
+      expect(screen.getByTestId('new-chat-button')).toBeInTheDocument();
+      unmount();
+
+      renderPanel({ expanded: true, initialPanel: 'prompts' });
+      expect(screen.getByTestId('new-chat-button')).toBeInTheDocument();
+    });
+
+    it('restores the rail icon when the user switches away from chat history', () => {
+      mockCustomSidebar = { showNewChatAtTop: true };
+      renderPanel({ expanded: true });
+      expect(screen.queryByTestId('new-chat-button')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'com_ui_prompts' }));
+      expect(screen.getByTestId('new-chat-button')).toBeInTheDocument();
+    });
   });
 
   describe('sidebar toggle button', () => {

@@ -5,6 +5,7 @@ import type { InfiniteQueryObserverResult } from '@tanstack/react-query';
 import type { ConversationListResponse } from 'librechat-data-provider';
 import type { List } from 'react-virtualized';
 import {
+  useGetStartupConfig,
   useProjectsInfiniteQuery,
   useConversationsInfiniteQuery,
   usePinnedConversationsQuery,
@@ -33,6 +34,7 @@ import useSidebarToggle from '~/hooks/Nav/useSidebarToggle';
 import { Conversations } from '~/components/Conversations';
 import { cn, collectPinnedConversations } from '~/utils';
 import SearchBar from '~/components/Nav/SearchBar';
+import NewChatRow from './NewChatRow';
 import store from '~/store';
 
 const chatsHeaderTrailing = <ChatFilterMenu />;
@@ -43,6 +45,10 @@ const ConversationsSection = memo(() => {
   const { setSidebarOpen } = useSidebarToggle();
   const { isAuthenticated } = useAuthContext();
   useTitleGeneration(isAuthenticated);
+  const { data: startupConfig } = useGetStartupConfig();
+  const layout = startupConfig?.interface?.customSidebar;
+  const showProjects = layout?.showProjects !== false;
+  const showNewChat = layout?.showNewChatAtTop === true;
 
   const [isChatsExpanded, setIsChatsExpanded] = useLocalStorage('chatsExpanded', true);
 
@@ -77,6 +83,8 @@ const ConversationsSection = memo(() => {
    *  would have no way back. So does a list whose projects failed to load, which would
    *  otherwise hide every project chat behind a section that cannot show them. */
   const scopeToUnassigned =
+    /* With the Projects section hidden, Chats is the only way back to a project chat. */
+    showProjects &&
     !showProjectChats &&
     !isArchivedView &&
     !search.debouncedQuery &&
@@ -240,7 +248,8 @@ const ConversationsSection = memo(() => {
             {/* `min-h-full` keeps the sections filling a tall sidebar, so the chats
             list still claims the space below them when there is little to show. */}
             <div ref={setScrollContent} className="flex min-h-full flex-col">
-              {!search.query && (
+              {showNewChat && <NewChatRow toggleNav={toggleNav} />}
+              {showProjects && !search.query && (
                 <ProjectsSection toggleNav={toggleNav} isAuthenticated={isAuthenticated} />
               )}
               {!search.query && (

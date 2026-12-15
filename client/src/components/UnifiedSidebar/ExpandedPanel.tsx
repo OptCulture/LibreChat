@@ -9,6 +9,7 @@ import AgentMarketplaceButton from '~/components/Nav/AgentMarketplaceButton';
 import { CLOSE_SIDEBAR_ID } from '~/components/Chat/Menus/OpenSidebar';
 import useDirection, { inlineSide } from '~/hooks/Nav/useDirection';
 import useNewChat from '~/hooks/Conversations/useNewChat';
+import { useGetStartupConfig } from '~/data-provider';
 import { lazyWithRecovery } from '~/lib/assets/lazy';
 import { useLocalize } from '~/hooks';
 
@@ -144,6 +145,15 @@ function ExpandedPanel({
   const { active, setActive } = useActivePanel();
   const effectiveActive = resolveActivePanel(active, links);
   const isInsightsRoute = location.pathname.startsWith('/insights');
+  const { data: startupConfig } = useGetStartupConfig();
+  /** `showNewChatAtTop` moves New Chat into the chat history panel, so the icon leaves the
+   *  rail only while that panel is open: collapsed, or on another panel, it stays reachable. */
+  const showRailNewChat = !(
+    startupConfig?.interface?.customSidebar?.showNewChatAtTop === true &&
+    expanded &&
+    !isInsightsRoute &&
+    effectiveActive === DEFAULT_PANEL
+  );
 
   const toggleLabel = expanded ? 'com_nav_close_sidebar' : 'com_nav_open_sidebar';
   const toggleClick = expanded ? onCollapse : onExpand;
@@ -171,7 +181,7 @@ function ExpandedPanel({
           </Button>
         }
       />
-      <NewChatButton setActive={setActive} switchToHistory={switchToHistory} />
+      {showRailNewChat && <NewChatButton setActive={setActive} switchToHistory={switchToHistory} />}
       <AgentMarketplaceButton />
       <div className="border-border-inset mx-2 border-b" />
       <div className="flex flex-col gap-1 overflow-y-auto">

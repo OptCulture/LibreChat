@@ -3268,6 +3268,29 @@ export const DEFAULT_HISTORY_CACHE_RECENT = 1;
 /** Estimated payload bytes retained across inactive conversation histories. */
 export const DEFAULT_HISTORY_CACHE_MAX_BYTES = 8 * 1024 * 1024;
 
+/** Sidebar layout values used for any `interface.customSidebar` field left unset. */
+export const customSidebarDefaults = {
+  showMCPSettings: true,
+  showProjects: true,
+  showNewChatAtTop: false,
+} as const;
+
+/** Presentation-only sidebar layout. None of these fields grants or revokes access: a hidden
+ *  entry point leaves its feature, permissions and backend APIs as they were. */
+const customSidebarSchema = z.object({
+  /** Shows the MCP Settings icon in the sidebar rail, subject to the MCP permissions. MCP
+   *  servers, connections and agent tool calls are unaffected when false. */
+  showMCPSettings: z.boolean().optional(),
+  /** Shows the Projects section of the chat history panel. When false, chats filed under a
+   *  project are listed under Chats instead, so none become unreachable. */
+  showProjects: z.boolean().optional(),
+  /** Puts a labelled New Chat row at the top of the chat history panel, and drops the rail's
+   *  New Chat icon while that row is on screen. */
+  showNewChatAtTop: z.boolean().optional(),
+});
+
+export type TCustomSidebarConfig = z.infer<typeof customSidebarSchema>;
+
 const mcpServersSchema = z
   .object({
     /** Foreground polling intervals in milliseconds; 0 disables polling. */
@@ -3502,6 +3525,7 @@ export const interfaceSchema = z
      *  false for a deployment where every chat uses the same one and the icon only adds noise. A
      *  running or unread status still shows on the row. */
     conversationIcons: z.boolean().optional(),
+    customSidebar: customSidebarSchema.optional(),
     mcpServers: mcpServersSchema.optional(),
     modelSelect: z.boolean().optional(),
     /** Set to false during a rolling upgrade, until every API replica supports title ownership and old title jobs drain. */
@@ -3846,6 +3870,7 @@ export const interfaceSchema = z
     landingFooter: true,
     messageAuthor: 'always',
     conversationIcons: true,
+    customSidebar: { ...customSidebarDefaults },
     remoteAgents: {
       use: false,
       create: false,

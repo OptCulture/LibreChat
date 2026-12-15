@@ -26,6 +26,7 @@ import {
   MAX_SUBAGENTS_CEILING,
   setMaxSubagents,
   traceViewerDefaults,
+  customSidebarDefaults,
   resolveTraceViewerConfig,
   outboundTimeoutsSchema,
 } from '../src/config';
@@ -1590,6 +1591,25 @@ describe('interfaceSchema', () => {
     expect(interfaceSchema.parse({ conversationIcons: false }).conversationIcons).toBe(false);
     expect(interfaceSchema.parse({})).not.toHaveProperty('conversationIcons');
     expect(interfaceSchema.safeParse({ conversationIcons: 'false' }).success).toBe(false);
+  });
+
+  it('accepts the custom sidebar layout, keeping an explicit false', () => {
+    const layout = { showMCPSettings: false, showProjects: false, showNewChatAtTop: true };
+    expect(interfaceSchema.parse({ customSidebar: layout }).customSidebar).toEqual(layout);
+    expect(interfaceSchema.parse({ customSidebar: {} }).customSidebar).toEqual({});
+    expect(interfaceSchema.parse({})).not.toHaveProperty('customSidebar');
+    expect(interfaceSchema.safeParse({ customSidebar: { showMCPSettings: 'false' } }).success).toBe(
+      false,
+    );
+  });
+
+  it('defaults the custom sidebar to the standard layout when interface is omitted', () => {
+    expect(interfaceSchema.parse(undefined).customSidebar).toEqual(customSidebarDefaults);
+    expect(customSidebarDefaults).toEqual({
+      showMCPSettings: true,
+      showProjects: true,
+      showNewChatAtTop: false,
+    });
   });
 
   it('accepts the message author setting', () => {

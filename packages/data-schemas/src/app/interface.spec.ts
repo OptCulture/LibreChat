@@ -594,6 +594,48 @@ describe('welcome screen heading and footer', () => {
   });
 });
 
+describe('custom sidebar layout', () => {
+  const load = (customSidebar?: Record<string, boolean>) =>
+    loadDefaultInterface({
+      config: customSidebar ? { interface: { customSidebar } } : {},
+      configDefaults: getConfigDefaults(),
+    });
+
+  it('serves the standard layout when customSidebar is omitted', async () => {
+    expect((await load())?.customSidebar).toEqual({
+      showMCPSettings: true,
+      showProjects: true,
+      showNewChatAtTop: false,
+    });
+  });
+
+  it('keeps explicit false values and the configured layout', async () => {
+    expect(
+      (await load({ showMCPSettings: false, showProjects: false, showNewChatAtTop: true }))
+        ?.customSidebar,
+    ).toEqual({ showMCPSettings: false, showProjects: false, showNewChatAtTop: true });
+  });
+
+  it('fills each unset field from its default independently', async () => {
+    expect((await load({ showProjects: false }))?.customSidebar).toEqual({
+      showMCPSettings: true,
+      showProjects: false,
+      showNewChatAtTop: false,
+    });
+    expect((await load({}))?.customSidebar).toEqual({
+      showMCPSettings: true,
+      showProjects: true,
+      showNewChatAtTop: false,
+    });
+  });
+
+  it('changes no MCP permission setting when the MCP icon is hidden', async () => {
+    const shown = await load();
+    const hidden = await load({ showMCPSettings: false });
+    expect(hidden?.mcpServers).toEqual(shown?.mcpServers);
+  });
+});
+
 describe('deriveSpecInterface', () => {
   const defaults = getConfigDefaults().interface;
   const specs = (list: unknown[], addedEndpoints?: string[]) =>

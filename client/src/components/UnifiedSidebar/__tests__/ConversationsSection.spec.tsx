@@ -6,6 +6,7 @@ import { HTML5Backend } from 'react-dnd-html5-backend';
 import { render, act, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { atom, RecoilRoot, useRecoilValue, useSetRecoilState } from 'recoil';
+import type { TCustomSidebarConfig } from 'librechat-data-provider';
 import type { SetterOrUpdater } from 'recoil';
 import type { SearchState } from '~/store/search';
 
@@ -39,6 +40,8 @@ const mockUseProjectsInfiniteQuery = jest.fn(
     isSuccess: true,
   }),
 );
+/** `interface.customSidebar` as `/api/config` would serve it; unset by default. */
+let mockCustomSidebar: TCustomSidebarConfig | undefined;
 /** What the chats list asks the server for, captured per render. */
 const mockListParams = jest.fn();
 const mockSetChatsExpanded = jest.fn();
@@ -108,7 +111,9 @@ jest.mock('~/data-provider', () => ({
   useProjectsInfiniteQuery: () => mockUseProjectsInfiniteQuery(),
   useTitleGeneration: () => mockUseTitleGeneration(),
   useGetEndpointsQuery: () => ({ data: {}, isLoading: false }),
-  useGetStartupConfig: () => ({ data: { modelSpecs: { list: [] } } }),
+  useGetStartupConfig: () => ({
+    data: { modelSpecs: { list: [] }, interface: { customSidebar: mockCustomSidebar } },
+  }),
   useGetConversationTags: () => mockUseGetConversationTags(),
 }));
 
@@ -170,6 +175,11 @@ jest.mock('~/components/Conversations/PinnedSection', () => {
   PinnedSectionStub.displayName = 'PinnedSectionStub';
   return { __esModule: true, default: PinnedSectionStub };
 });
+
+jest.mock('../NewChatRow', () => ({
+  __esModule: true,
+  default: () => <div data-testid="new-chat-row-stub" />,
+}));
 
 jest.mock('~/components/Nav/SearchBar', () => ({
   __esModule: true,
@@ -257,6 +267,76 @@ describe('ConversationsSection section order', () => {
       projects.compareDocumentPosition(pinned) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(pinned.compareDocumentPosition(chats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('ConversationsSection customSidebar layout', () => {
+  beforeEach(() => {
+    mockListParams.mockClear();
+    mockConversationsRender.mockClear();
+  });
+
+  afterEach(() => {
+    mockCustomSidebar = undefined;
+  });
+
+  const lastListParams = () => mockListParams.mock.calls.at(-1)?.[0];
+  const lastChatsProps = () => mockConversationsRender.mock.calls.at(-1)?.[0];
+  const follows = (a: HTMLElement, b: HTMLElement) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('keeps the default layout when customSidebar is unset or empty', async () => {
+    for (const layout of [undefined, {}]) {
+      mockCustomSidebar = layout;
+      const { unmount } = renderSection();
+      await settleRenders();
+      expect(screen.getByTestId('projects-stub')).toBeInTheDocument();
+      expect(screen.queryByTestId('new-chat-row-stub')).not.toBeInTheDocument();
+      expect(lastListParams()).toMatchObject({ projectId: 'unassigned' });
+      unmount();
+    }
+  });
+
+  it('hides Projects and lists project chats under Chats when showProjects is false', async () => {
+    mockCustomSidebar = { showProjects: false };
+    const original = mockUseProjectsInfiniteQuery.getMockImplementation();
+    mockUseProjectsInfiniteQuery.mockImplementation(() => ({
+      data: { pages: [{ projects: [{ _id: 'p1' }], nextCursor: null }], pageParams: [undefined] },
+      isSuccess: true,
+    }));
+    try {
+      renderSection();
+      await settleRenders();
+    } finally {
+      mockUseProjectsInfiniteQuery.mockImplementation(original);
+    }
+
+    expect(screen.queryByTestId('projects-stub')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pinned-stub')).toBeInTheDocument();
+    expect(lastListParams()).toMatchObject({ projectId: undefined });
+    expect(lastChatsProps()).toMatchObject({ accountHasProjects: false });
+  });
+
+  it('places the New Chat row above Projects, Pinned and Chats', async () => {
+    mockCustomSidebar = { showNewChatAtTop: true };
+    renderSection();
+    await settleRenders();
+
+    const row = screen.getByTestId('new-chat-row-stub');
+    expect(follows(row, screen.getByTestId('projects-stub'))).toBe(true);
+    expect(follows(row, screen.getByTestId('pinned-stub'))).toBe(true);
+    expect(follows(row, screen.getByTestId('conversations-stub'))).toBe(true);
+  });
+
+  it('puts New Chat where Projects was when both are configured', async () => {
+    mockCustomSidebar = { showMCPSettings: false, showProjects: false, showNewChatAtTop: true };
+    renderSection();
+    await settleRenders();
+
+    expect(screen.queryByTestId('projects-stub')).not.toBeInTheDocument();
+    expect(
+      follows(screen.getByTestId('new-chat-row-stub'), screen.getByTestId('pinned-stub')),
+    ).toBe(true);
   });
 });
 
