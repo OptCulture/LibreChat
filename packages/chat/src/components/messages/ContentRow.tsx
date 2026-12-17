@@ -110,6 +110,7 @@ export default function ContentRow({
     agent.id === conversation?.agent_id &&
     conversation.subagentThread == null;
 
+  const timestamp = message.createdAt ?? message.clientTimestamp;
   const author = useMemo(
     () => ({
       icon: <MessageIconSlot iconData={iconData} assistant={assistant} agent={agent} />,
@@ -132,7 +133,7 @@ export default function ContentRow({
         conversation?.model,
       )}
       authorHidden={authorHidden}
-      timestamp={message.createdAt ?? message.clientTimestamp}
+      timestamp={timestamp}
       ariaLabel={getMessageAriaLabel(message, localize)}
       headerPrefix={getHeaderPrefixForScreenReader(message, localize)}
       isCreatedByUser={isCreatedByUser}
@@ -150,6 +151,7 @@ export default function ContentRow({
           siblingCount={siblingCount}
           setSiblingIdx={setSiblingIdx}
           toolbar={toolbar}
+          timestamp={authorHidden ? timestamp : undefined}
         />
       }
     >

@@ -1,8 +1,10 @@
 import { memo, Suspense, useEffect, useRef } from 'react';
 import { Button, Sidebar, Skeleton } from '@librechat/client';
 import type { NavLink } from '~/common';
+import ArchivedChatsButton from '~/components/Nav/ArchivedChatsButton';
 import { CLOSE_SIDEBAR_ID } from '~/components/Chat/Menus/OpenSidebar';
 import { useShortcutAriaKey } from '~/hooks/useKeyboardShortcuts';
+import { useGetStartupConfig } from '~/data-provider';
 import { lazyWithRecovery } from '~/lib/assets/lazy';
 import { useLocalize } from '~/hooks';
 import Switcher from './Switcher';
@@ -38,6 +40,8 @@ function Header({
   const localize = useLocalize();
   const toggleSidebarAriaKey = useShortcutAriaKey('toggleSidebar');
   const closeRef = useRef<HTMLButtonElement>(null);
+  const { data: startupConfig } = useGetStartupConfig();
+  const layout = startupConfig?.interface?.customSidebar;
 
   /** Opening makes the chat pane inert, so keyboard/AT focus must move into
    * the drawer. The commit itself drives the handoff — every opener (button,
@@ -81,9 +85,12 @@ function Header({
         routeActiveId={routeActiveId}
       />
       <NewChat onNewChat={onNewChat} switchToHistory={switchToHistory} />
-      <Suspense fallback={<Skeleton className="size-9 rounded-lg" />}>
-        <AccountSettings collapsed />
-      </Suspense>
+      {layout?.showArchived === true && <ArchivedChatsButton side="bottom" />}
+      {layout?.showAccount !== false && (
+        <Suspense fallback={<Skeleton className="size-9 rounded-lg" />}>
+          <AccountSettings collapsed />
+        </Suspense>
+      )}
     </div>
   );
 }

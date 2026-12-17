@@ -571,6 +571,7 @@ describe('welcome screen heading and footer', () => {
     });
     expect(interfaceConfig?.landingHeading).toBe('entity');
     expect(interfaceConfig?.landingFooter).toBe(true);
+    expect(interfaceConfig?.landingIconFrame).toBe(true);
     expect(interfaceConfig?.messageAuthor).toBe('always');
     expect(interfaceConfig?.conversationIcons).toBe(true);
   });
@@ -581,6 +582,7 @@ describe('welcome screen heading and footer', () => {
         interface: {
           landingHeading: 'greeting',
           landingFooter: 'composer',
+          landingIconFrame: false,
           messageAuthor: 'whenDifferent',
           conversationIcons: false,
         },
@@ -589,6 +591,7 @@ describe('welcome screen heading and footer', () => {
     });
     expect(interfaceConfig?.landingHeading).toBe('greeting');
     expect(interfaceConfig?.landingFooter).toBe('composer');
+    expect(interfaceConfig?.landingIconFrame).toBe(false);
     expect(interfaceConfig?.messageAuthor).toBe('whenDifferent');
     expect(interfaceConfig?.conversationIcons).toBe(false);
   });
@@ -606,6 +609,8 @@ describe('custom sidebar layout', () => {
       showMCPSettings: true,
       showProjects: true,
       showNewChatAtTop: false,
+      showArchived: false,
+      showAccount: true,
     });
   });
 
@@ -613,7 +618,13 @@ describe('custom sidebar layout', () => {
     expect(
       (await load({ showMCPSettings: false, showProjects: false, showNewChatAtTop: true }))
         ?.customSidebar,
-    ).toEqual({ showMCPSettings: false, showProjects: false, showNewChatAtTop: true });
+    ).toEqual({
+      showMCPSettings: false,
+      showProjects: false,
+      showNewChatAtTop: true,
+      showArchived: false,
+      showAccount: true,
+    });
   });
 
   it('fills each unset field from its default independently', async () => {
@@ -621,11 +632,15 @@ describe('custom sidebar layout', () => {
       showMCPSettings: true,
       showProjects: false,
       showNewChatAtTop: false,
+      showArchived: false,
+      showAccount: true,
     });
     expect((await load({}))?.customSidebar).toEqual({
       showMCPSettings: true,
       showProjects: true,
       showNewChatAtTop: false,
+      showArchived: false,
+      showAccount: true,
     });
   });
 

@@ -28,6 +28,7 @@ jest.mock('@librechat/client', () => ({
   TooltipAnchor: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
   SplitText: ({ text }: { text: string }) => <span>{text}</span>,
   useRemScale: () => 1,
+  cn: (...classes: unknown[]) => classes.filter(Boolean).join(' '),
 }));
 
 jest.mock('~/Providers', () => ({
@@ -86,7 +87,13 @@ jest.mock('~/utils', () => ({
   },
 }));
 
-jest.mock('~/components/Endpoints/ConvoIcon', () => () => <span data-testid="convo-icon" />);
+jest.mock(
+  '~/components/Endpoints/ConvoIcon',
+  () =>
+    ({ containerClassName }: { containerClassName?: string }) => (
+      <span data-testid="convo-icon" className={containerClassName} />
+    ),
+);
 
 function renderLanding({ isTemporary = false }: { isTemporary?: boolean } = {}) {
   return render(
@@ -275,6 +282,47 @@ describe('Landing heading', () => {
 
     expect(screen.queryByTestId('convo-icon')).not.toBeInTheDocument();
     expect(container.querySelector('.avatar-stroke')).toBeInTheDocument();
+  });
+
+  it('frames the icon in a ring and a filled circle by default', () => {
+    const { container } = renderLanding();
+
+    expect(container.querySelector('.avatar-stroke')).toBeInTheDocument();
+    expect(screen.getByTestId('convo-icon')).toHaveClass('bg-presentation', 'rounded-full');
+    expect(screen.getByTestId('convo-icon').parentElement).not.toHaveClass(
+      '[&_img]:bg-transparent',
+    );
+  });
+
+  it('draws the icon with nothing behind it when the frame is off', () => {
+    mockInterfaceConfig = { landingIconFrame: false };
+
+    const { container } = renderLanding();
+
+    expect(container.querySelector('.avatar-stroke')).not.toBeInTheDocument();
+    expect(screen.getByTestId('convo-icon')).not.toHaveClass('bg-presentation');
+    expect(screen.getByTestId('convo-icon')).not.toHaveClass('rounded-full');
+    expect(screen.getByTestId('convo-icon').parentElement).toHaveClass(
+      '[&_img]:rounded-none',
+      '[&_img]:bg-transparent',
+    );
+  });
+
+  it('drops the card behind the icon above conversation starters when the frame is off', () => {
+    mockInterfaceConfig = { landingIconFrame: false };
+
+    render(
+      <RecoilRoot>
+        <ChatSettingsContext.Provider value={defaultChatSettings}>
+          <Landing centerFormOnLanding={false} starters={<div data-testid="starters" />} />
+        </ChatSettingsContext.Provider>
+      </RecoilRoot>,
+    );
+
+    const tile = screen.getByTestId('convo-icon').closest('.size-16');
+    expect(tile).not.toHaveClass('bg-surface-card');
+    expect(tile).not.toHaveClass('shadow-lg');
+    expect(tile).not.toHaveClass('border');
   });
 
   it('uses the configured welcome as the greeting heading', () => {

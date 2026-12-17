@@ -1,6 +1,13 @@
+import { logger } from '@librechat/data-schemas';
 import type { NewP3User, P3User, ResolveDeps } from './user';
 import type { P3Identity } from './verify';
 import { resolveP3User } from './user';
+
+jest.mock('@librechat/data-schemas', () => ({
+  logger: { info: jest.fn(), warn: jest.fn() },
+}));
+
+beforeEach(() => jest.clearAllMocks());
 
 interface TestUser extends P3User {
   _id: string;
@@ -13,94 +20,138 @@ function setup(users: TestUser[], overrides: Partial<ResolveDeps<TestUser>> = {}
       users.find((user) =>
         Object.entries(query).every(([key, value]) => user[key as keyof TestUser] === value),
       ) ?? null,
-    linkUser: async (user, p3Id) => Object.assign(user, { p3Id }),
     createUser: async (user) => {
       created.push(user);
-      return { _id: 'new', provider: 'p3', email: user.email, p3Id: user.p3Id };
+      const record = { _id: `new-${created.length}`, provider: 'p3', ...user };
+      users.push(record);
+      return record;
     },
-    linkByEmail: false,
     emailDomain: 'p3.example.local',
     ...overrides,
   };
   return { deps, created };
 }
 
-const identity: P3Identity = {
-  id: '4242',
-  email: 'ana@example.com',
+const member: P3Identity = {
+  id: '1',
+  email: 'alex@example.com',
   emailVerified: true,
-  username: 'ana',
+  name: 'Alex',
+  username: 'Alex__org__Acme',
+};
+const colleague: P3Identity = {
+  id: '2',
+  email: 'alex@example.com',
+  emailVerified: false,
+  username: 'Sam__org__Acme',
 };
 
 describe('resolveP3User', () => {
-  it('finds the user by P3 id even when the email changed', async () => {
-    const { deps } = setup([{ _id: 'u1', provider: 'p3', email: 'old@example.com', p3Id: '4242' }]);
-    const result = await resolveP3User(identity, deps);
-    expect(result).toMatchObject({ ok: true, created: false, linked: false, user: { _id: 'u1' } });
-  });
-
-  it('never matches another account by P3 id alone', async () => {
-    const { deps, created } = setup([{ _id: 'u1', provider: 'local', email: 'admin@example.com' }]);
-    const result = await resolveP3User({ id: '7', emailVerified: false }, deps);
-    expect(result).toMatchObject({ ok: true, created: true });
-    expect(created[0]).toMatchObject({ email: 'p3-7@p3.example.local', p3Id: '7' });
-  });
-
-  it('refuses an existing account with the same email unless linking is enabled', async () => {
-    const { deps } = setup([{ _id: 'u1', provider: 'local', email: 'ana@example.com' }]);
-    expect(await resolveP3User(identity, deps)).toEqual({
-      ok: false,
-      error: { code: 'account_conflict' },
-    });
-  });
-
-  it('links an existing account with the same verified email when enabled', async () => {
-    const users: TestUser[] = [{ _id: 'u1', provider: 'local', email: 'ana@example.com' }];
-    const { deps } = setup(users, { linkByEmail: true });
-    const result = await resolveP3User(identity, deps);
-    expect(result).toMatchObject({ ok: true, linked: true, user: { _id: 'u1', p3Id: '4242' } });
-  });
-
-  it('reports a conflict when the account was linked concurrently', async () => {
-    const { deps } = setup([{ _id: 'u1', provider: 'local', email: 'ana@example.com' }], {
-      linkByEmail: true,
-      linkUser: async () => null,
-    });
-    expect(await resolveP3User(identity, deps)).toEqual({
-      ok: false,
-      error: { code: 'account_conflict' },
-    });
-  });
-
-  it('does not link on an unverified email', async () => {
-    const { deps } = setup([{ _id: 'u1', provider: 'local', email: 'ana@example.com' }], {
-      linkByEmail: true,
-    });
-    const result = await resolveP3User({ ...identity, emailVerified: false }, deps);
-    expect(result).toEqual({ ok: false, error: { code: 'account_conflict' } });
-  });
-
-  it('does not relink an account already bound to another P3 user', async () => {
-    const { deps } = setup(
-      [{ _id: 'u1', provider: 'p3', email: 'ana@example.com', p3Id: '9999' }],
-      { linkByEmail: true },
-    );
-    expect(await resolveP3User(identity, deps)).toEqual({
-      ok: false,
-      error: { code: 'account_conflict' },
-    });
-  });
-
-  it('creates a P3 user with the asserted email', async () => {
+  it('creates the user under the email built from the username, not the one P3 sends', async () => {
     const { deps, created } = setup([]);
-    const result = await resolveP3User(identity, deps);
+    const result = await resolveP3User(member, deps);
     expect(result).toMatchObject({ ok: true, created: true });
+    expect(logger.info).toHaveBeenCalledWith(
+      '[p3Login] Created account new-1 for P3 user 1 (Alex__org__Acme)',
+    );
     expect(created[0]).toEqual({
-      email: 'ana@example.com',
-      emailVerified: true,
-      p3Id: '4242',
-      name: 'ana',
-      username: 'ana',
+      email: 'alex.acme@p3.example.local',
+      emailVerified: false,
+      p3Id: '1',
+      name: 'Alex',
+      username: 'Alex__org__Acme',
     });
+  });
+
+  it('gives each person in an org their own account, even with a shared P3 email', async () => {
+    const { deps, created } = setup([]);
+    await resolveP3User(member, deps);
+    await resolveP3User(colleague, deps);
+    expect(created.map((user) => user.email)).toEqual([
+      'alex.acme@p3.example.local',
+      'sam.acme@p3.example.local',
+    ]);
+  });
+
+  it('gives the same person a separate account in each org', async () => {
+    const { deps, created } = setup([]);
+    await resolveP3User(member, deps);
+    await resolveP3User({ ...member, id: '3', username: 'Alex__org__Globex' }, deps);
+    expect(created.map((user) => user.email)).toEqual([
+      'alex.acme@p3.example.local',
+      'alex.globex@p3.example.local',
+    ]);
+  });
+
+  it('falls back to the P3 id for a username without an org', async () => {
+    const { deps, created } = setup([]);
+    await resolveP3User({ id: '7', emailVerified: false, username: 'ana' }, deps);
+    expect(created[0].email).toBe('p3-7@p3.example.local');
+  });
+
+  it('finds the user by P3 id even when the username changed', async () => {
+    const { deps, created } = setup([
+      { _id: 'u1', provider: 'p3', email: 'old.acme@p3.example.local', p3Id: '1' },
+    ]);
+    const result = await resolveP3User(member, deps);
+    expect(result).toMatchObject({ ok: true, created: false, user: { _id: 'u1' } });
+    expect(created).toHaveLength(0);
+  });
+
+  it('finds a P3 account by the username email when it has no P3 id', async () => {
+    const { deps, created } = setup([
+      { _id: 'u1', provider: 'p3', email: 'alex.acme@p3.example.local' },
+    ]);
+    const result = await resolveP3User(member, deps);
+    expect(result).toMatchObject({ ok: true, created: false, user: { _id: 'u1' } });
+    expect(created).toHaveLength(0);
+    expect(logger.info).toHaveBeenCalledWith(
+      '[p3Login] P3 user 1 (Alex__org__Acme) signed in to account u1, found by username email alex.acme@p3.example.local',
+    );
+  });
+
+  it('refuses an account under the username email that belongs to another P3 user', async () => {
+    const { deps, created } = setup([
+      { _id: 'u1', provider: 'p3', email: 'alex.acme@p3.example.local', p3Id: '9' },
+    ]);
+    expect(await resolveP3User(member, deps)).toEqual({
+      ok: false,
+      error: { code: 'account_conflict' },
+    });
+    expect(created).toHaveLength(0);
+    expect(logger.warn).toHaveBeenCalledWith(
+      '[p3Login] Refused P3 user 1 (Alex__org__Acme): the username email alex.acme@p3.example.local is taken; it belongs to account u1 of another P3 user (P3 id 9)',
+    );
+  });
+
+  it('refuses a non-P3 account under the username email', async () => {
+    const { deps, created } = setup([
+      { _id: 'u1', provider: 'local', email: 'alex.acme@p3.example.local' },
+    ]);
+    expect(await resolveP3User(member, deps)).toEqual({
+      ok: false,
+      error: { code: 'account_conflict' },
+    });
+    expect(created).toHaveLength(0);
+    expect(logger.warn).toHaveBeenCalledWith(
+      '[p3Login] Refused P3 user 1 (Alex__org__Acme): the username email alex.acme@p3.example.local is taken; it belongs to a local account (u1), not a P3 account',
+    );
+  });
+
+  it('refuses when creation returns another P3 user’s account', async () => {
+    const other: TestUser = {
+      _id: 'u1',
+      provider: 'p3',
+      email: 'alex.acme@p3.example.local',
+      p3Id: '9',
+    };
+    const { deps } = setup([], { createUser: async () => other });
+    expect(await resolveP3User(member, deps)).toEqual({
+      ok: false,
+      error: { code: 'account_conflict' },
+    });
+    expect(logger.warn).toHaveBeenCalledWith(
+      '[p3Login] Refused P3 user 1 (Alex__org__Acme): another sign-in created alex.acme@p3.example.local at the same moment; it belongs to account u1 of another P3 user (P3 id 9)',
+    );
   });
 });

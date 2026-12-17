@@ -3273,6 +3273,8 @@ export const customSidebarDefaults = {
   showMCPSettings: true,
   showProjects: true,
   showNewChatAtTop: false,
+  showArchived: false,
+  showAccount: true,
 } as const;
 
 /** Presentation-only sidebar layout. None of these fields grants or revokes access: a hidden
@@ -3287,6 +3289,11 @@ const customSidebarSchema = z.object({
   /** Puts a labelled New Chat row at the top of the chat history panel, and drops the rail's
    *  New Chat icon while that row is on screen. */
   showNewChatAtTop: z.boolean().optional(),
+  /** Moves Archived Chats out of the account menu into its own sidebar rail icon. */
+  showArchived: z.boolean().optional(),
+  /** Shows the account button and its menu (Help, Archived Chats, My Files, Settings, Log out).
+   *  When false, those entries leave the sidebar; `showArchived` can keep Archived Chats. */
+  showAccount: z.boolean().optional(),
 });
 
 export type TCustomSidebarConfig = z.infer<typeof customSidebarSchema>;
@@ -3517,10 +3524,14 @@ export const interfaceSchema = z
      *  page (`true`), directly under the composer (`composer`), or not at all (`false`). A
      *  configured `customFooter` still renders when this is false. */
     landingFooter: z.union([z.boolean(), z.literal('composer')]).optional(),
-    /** Who a response names above its content: every author (`always`), or only an agent other
-     *  than the one the header's model selector already shows (`whenDifferent`), which drops the
-     *  avatar and name row from that agent's responses. */
-    messageAuthor: z.enum(['always', 'whenDifferent']).optional(),
+    /** Frames the welcome screen's agent or endpoint icon in its card, circle and ring. Set to
+     *  false for an icon whose own art is the whole mark, such as a transparent logo. */
+    landingIconFrame: z.boolean().optional(),
+    /** Who a response names above its content: every author (`always`); only an agent other
+     *  than the one the header's model selector already shows (`whenDifferent`); or only an agent
+     *  other than the conversation's own, whether or not the header shows it (`whenSelected`).
+     *  A dropped avatar and name row moves the response's time beside its actions. */
+    messageAuthor: z.enum(['always', 'whenDifferent', 'whenSelected']).optional(),
     /** Shows the endpoint, agent or assistant icon on each row of the sidebar chat history. Set to
      *  false for a deployment where every chat uses the same one and the icon only adds noise. A
      *  running or unread status still shows on the row. */
@@ -3868,6 +3879,7 @@ export const interfaceSchema = z
     mascot: true,
     landingHeading: 'entity',
     landingFooter: true,
+    landingIconFrame: true,
     messageAuthor: 'always',
     conversationIcons: true,
     customSidebar: { ...customSidebarDefaults },

@@ -139,6 +139,29 @@ describe('ContentRow', () => {
       expect(nameIsHidden()).toBe(false);
       expect(screen.getByTestId('icon')).toBeInTheDocument();
     });
+
+    const dated = { ...reply, createdAt: new Date(Date.now() - 5 * 60_000).toISOString() };
+    /** The visible time beside the toolbar, which the footer keeps from screen readers. */
+    const footerTime = () =>
+      screen.getByRole('button', { name: 'Copy to clipboard' }).nextElementSibling;
+
+    it('moves the dropped header’s time beside the toolbar', () => {
+      renderRow({ message: dated, agent, conversation: convo, hideSelectedAuthor: true });
+      const time = footerTime();
+      expect(time).toHaveAttribute('aria-hidden', 'true');
+      expect(time?.querySelector('time')).toHaveClass('message-timestamp', 'text-text-tertiary');
+      expect(screen.getByRole('heading', { name: /Research Agent/ })).toHaveTextContent(
+        '5 minutes ago',
+      );
+    });
+
+    it('keeps the time in the header while the header shows', () => {
+      renderRow({ message: dated, agent, conversation: convo });
+      expect(footerTime()).toBeNull();
+      expect(screen.getByRole('heading', { name: /Research Agent/ })).toHaveTextContent(
+        '5 minutes ago',
+      );
+    });
   });
 
   it('labels the row and draws its author icon through the messages host', () => {

@@ -18,6 +18,7 @@ import { isCodeConversation } from './PullRequest/code';
 import { TraceButton, useTraceControl } from './Trace';
 import { useGetStartupConfig } from '~/data-provider';
 import ExportAndShareMenu from './ExportAndShareMenu';
+import OpenInNewTab from './OpenInNewTab';
 import SubagentThreadLink from './SubagentThreadLink';
 import { PullRequestChip } from './PullRequest';
 import BookmarkMenu from './Menus/BookmarkMenu';
@@ -177,6 +178,7 @@ function Header({
             readOnly={readOnly}
           />
           {showTemporaryChat && <TemporaryChat />}
+          <OpenInNewTab />
         </div>
       </div>
     </div>

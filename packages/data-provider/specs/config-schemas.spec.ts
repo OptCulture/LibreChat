@@ -1585,6 +1585,9 @@ describe('interfaceSchema', () => {
     expect(interfaceSchema.safeParse({ landingHeading: 'name' }).success).toBe(false);
     expect(interfaceSchema.safeParse({ landingFooter: 'false' }).success).toBe(false);
     expect(interfaceSchema.parse({ landingFooter: 'composer' }).landingFooter).toBe('composer');
+    expect(interfaceSchema.parse({ landingIconFrame: false }).landingIconFrame).toBe(false);
+    expect(interfaceSchema.safeParse({ landingIconFrame: 'no' }).success).toBe(false);
+    expect(getConfigDefaults().interface?.landingIconFrame).toBe(true);
   });
 
   it('accepts the conversation icons setting', () => {
@@ -1594,7 +1597,13 @@ describe('interfaceSchema', () => {
   });
 
   it('accepts the custom sidebar layout, keeping an explicit false', () => {
-    const layout = { showMCPSettings: false, showProjects: false, showNewChatAtTop: true };
+    const layout = {
+      showMCPSettings: false,
+      showProjects: false,
+      showNewChatAtTop: true,
+      showArchived: true,
+      showAccount: false,
+    };
     expect(interfaceSchema.parse({ customSidebar: layout }).customSidebar).toEqual(layout);
     expect(interfaceSchema.parse({ customSidebar: {} }).customSidebar).toEqual({});
     expect(interfaceSchema.parse({})).not.toHaveProperty('customSidebar');
@@ -1609,12 +1618,17 @@ describe('interfaceSchema', () => {
       showMCPSettings: true,
       showProjects: true,
       showNewChatAtTop: false,
+      showArchived: false,
+      showAccount: true,
     });
   });
 
   it('accepts the message author setting', () => {
     expect(interfaceSchema.parse({ messageAuthor: 'whenDifferent' }).messageAuthor).toBe(
       'whenDifferent',
+    );
+    expect(interfaceSchema.parse({ messageAuthor: 'whenSelected' }).messageAuthor).toBe(
+      'whenSelected',
     );
     expect(interfaceSchema.parse({})).not.toHaveProperty('messageAuthor');
     expect(interfaceSchema.safeParse({ messageAuthor: 'never' }).success).toBe(false);

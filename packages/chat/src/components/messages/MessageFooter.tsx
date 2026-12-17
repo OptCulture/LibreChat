@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { revealOnRowHoverClasses, messageFooterClasses } from './styles';
 import { useRowReached } from '../../react/messages/offscreen';
 import Elapsed, { shouldShowElapsed } from './Elapsed';
+import MessageTimestamp from './MessageTimestamp';
 import SiblingSwitch from './SiblingSwitch';
 import SubRow from './SubRow';
 
@@ -22,6 +23,9 @@ export type MessageFooterProps = {
   setSiblingIdx?: ((value: number) => void) | null;
   /** The row's hover actions (the package's `HoverButtons`). */
   toolbar: ReactNode;
+  /** The time of a row whose author header was dropped, drawn after the toolbar. The header's
+   *  screen reader text already states it, so this copy is hidden from assistive technology. */
+  timestamp?: string | null;
 };
 
 /** A message row's footer: elapsed time while it streams, sibling navigation and the toolbar. */
@@ -36,6 +40,7 @@ export default function MessageFooter({
   siblingCount,
   setSiblingIdx,
   toolbar,
+  timestamp,
 }: MessageFooterProps): ReactNode {
   /**
    * The toolbar is the costliest part of a row to mount and the one part nobody can use from a
@@ -77,6 +82,11 @@ export default function MessageFooter({
       {/* The stand-in keeps the footer from counting as empty, which would collapse the height
           it holds for the toolbar. */}
       {reached || isLatestMessage ? toolbar : <span aria-hidden="true" />}
+      {timestamp != null && (
+        <span aria-hidden="true" className="flex items-center">
+          <MessageTimestamp value={timestamp} className="text-text-tertiary ms-0" />
+        </span>
+      )}
     </SubRow>
   );
 }

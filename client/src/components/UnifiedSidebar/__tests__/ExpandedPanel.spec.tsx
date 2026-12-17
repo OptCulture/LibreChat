@@ -87,6 +87,11 @@ jest.mock('~/components/Nav/AccountSettings', () => ({
   default: () => <div data-testid="account-settings" />,
 }));
 
+jest.mock('~/components/Nav/SettingsTabs/General/ArchivedChatsModal', () => ({
+  ArchivedChatsModal: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="archived-chats-modal" /> : null,
+}));
+
 import ExpandedPanel from '../ExpandedPanel';
 
 const createLinks = (): NavLink[] => [
@@ -193,6 +198,30 @@ describe('ExpandedPanel', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'com_ui_prompts' }));
       expect(screen.getByTestId('new-chat-button')).toBeInTheDocument();
+    });
+  });
+
+  describe('customSidebar.showArchived and showAccount', () => {
+    it('keeps the standard rail when both are unset', async () => {
+      renderPanel({ expanded: true });
+      expect(screen.queryByTestId('nav-archived-chats')).not.toBeInTheDocument();
+      expect(await screen.findByTestId('account-settings')).toBeInTheDocument();
+    });
+
+    it('opens Archived Chats from its own rail icon', () => {
+      mockCustomSidebar = { showArchived: true };
+      renderPanel({ expanded: true });
+      expect(screen.queryByTestId('archived-chats-modal')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'com_nav_archived_chats' }));
+      expect(screen.getByTestId('archived-chats-modal')).toBeInTheDocument();
+    });
+
+    it('drops the account button when showAccount is false', () => {
+      mockCustomSidebar = { showArchived: true, showAccount: false };
+      renderPanel({ expanded: true });
+      expect(screen.getByTestId('nav-archived-chats')).toBeInTheDocument();
+      expect(screen.queryByTestId('account-settings')).not.toBeInTheDocument();
     });
   });
 

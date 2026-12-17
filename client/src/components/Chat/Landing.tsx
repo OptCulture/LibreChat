@@ -14,8 +14,17 @@ import AgentContact from '~/components/Agents/AgentContact';
 import ConvoIcon from '~/components/Endpoints/ConvoIcon';
 import { announceGreetingSettled } from './welcome';
 
-const containerClassName =
-  'relative flex h-full items-center justify-center rounded-full bg-presentation text-text-primary';
+const iconContainerClassName = 'relative flex h-full items-center justify-center text-text-primary';
+const containerClassName = `${iconContainerClassName} rounded-full bg-presentation`;
+/** No frame: the avatar image keeps its own shape, with no fill or round crop. */
+const plainImageClassName = '[&_img]:rounded-none [&_img]:bg-transparent [&_img]:object-contain';
+
+/** The welcome icon's tile: a card with a brand glow, or nothing but its size. */
+const tileClassName = {
+  framed:
+    'bg-surface-card border-border-light shadow-brand-purple/15 relative flex size-16 items-center justify-center rounded-2xl border shadow-lg',
+  plain: `relative flex size-16 items-center justify-center ${plainImageClassName}`,
+} as const;
 
 /** Stable references: fresh literals re-initialized SplitText's springs and
  * re-rendered every grapheme span on each Landing render. */
@@ -94,6 +103,9 @@ export default function Landing({
   const isGreetingHeading = startupConfig?.interface?.landingHeading === 'greeting';
   /** Greeting mode drops the entity icon: the header selector already shows it. */
   const showIcon = isTemporary || !isGreetingHeading;
+  /** `interface.landingIconFrame`: false leaves the icon's own art with nothing drawn behind it. */
+  const framed = startupConfig?.interface?.landingIconFrame !== false;
+  const iconContainer = framed ? containerClassName : iconContainerClassName;
   const name = isTemporary || isGreetingHeading ? '' : (entity?.name ?? brandedSpecLabel);
   const description = isTemporary
     ? localize('com_ui_temporary_description')
@@ -173,11 +185,11 @@ export default function Landing({
     : (resolvedWelcome ?? scheduledGreeting);
 
   const entityIcon = isTemporary ? (
-    <div className={containerClassName}>
+    <div className={iconContainer}>
       <HatGlasses className="text-text-primary h-2/3 w-2/3" aria-hidden="true" />
     </div>
   ) : (
-    <div className={containerClassName}>
+    <div className={iconContainer}>
       <ConvoIcon
         agentsMap={agentsMap}
         assistantMap={assistantMap}
@@ -207,7 +219,7 @@ export default function Landing({
       <div className="flex h-full w-full flex-col items-center overflow-y-auto pt-21 pb-6">
         <div ref={contentRef} className="flex w-full flex-col items-center px-2">
           {showIcon && (
-            <div className="bg-surface-card border-border-light shadow-brand-purple/15 relative flex size-16 items-center justify-center rounded-2xl border shadow-lg">
+            <div className={framed ? tileClassName.framed : tileClassName.plain}>
               <div className="size-13.5 dark:after:shadow-none">{entityIcon}</div>
               {birthdayIcon}
             </div>
@@ -268,9 +280,15 @@ export default function Landing({
             <div
               className={`relative size-10 justify-center ${textHasMultipleLines ? 'mb-2' : ''}`}
             >
-              <div className="avatar-stroke size-full rounded-full dark:after:shadow-none">
+              <div
+                className={
+                  framed
+                    ? 'avatar-stroke size-full rounded-full dark:after:shadow-none'
+                    : `size-full ${plainImageClassName}`
+                }
+              >
                 {isTemporary ? (
-                  <div className={containerClassName}>
+                  <div className={iconContainer}>
                     <HatGlasses className="text-text-primary h-2/3 w-2/3" aria-hidden="true" />
                   </div>
                 ) : (
@@ -279,7 +297,7 @@ export default function Landing({
                     assistantMap={assistantMap}
                     conversation={conversation}
                     endpointsConfig={endpointsConfig}
-                    containerClassName={containerClassName}
+                    containerClassName={iconContainer}
                     context="landing"
                     className="text-text-primary h-2/3 w-2/3"
                     size={41}

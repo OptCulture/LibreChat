@@ -1,15 +1,12 @@
 const { Strategy } = require('passport-strategy');
 const { logger } = require('@librechat/data-schemas');
-const { ErrorTypes, CacheKeys } = require('librechat-data-provider');
+const { CacheKeys } = require('librechat-data-provider');
 const {
-  isEnabled,
   standardCache,
   resolveP3User,
   P3_PROVIDER,
   grantMcpAccess,
-  isEmailDomainAllowed,
   createJwksKeyResolver,
-  resolvePreAuthAppConfig,
   resolveAppConfigForUser,
   createAssertionVerifier,
   saveP3Token,
@@ -20,10 +17,10 @@ const { getFlowStateManager } = require('~/config');
 const { getLogStores } = require('~/cache');
 const db = require('~/models');
 
-const { findUser, updateUser } = db;
+const { findUser } = db;
 
 const DEFAULT_AUDIENCE = 'xio';
-const DEFAULT_EMAIL_DOMAIN = 'p3.optculture.local';
+const DEFAULT_EMAIL_DOMAIN = 'optculture.local.com';
 
 /**
  * Embedded single sign-on from the OptCulture P3 app.
@@ -61,8 +58,6 @@ class P3Strategy extends Strategy {
   }
 }
 
-const authFailed = (message) => Object.assign(new Error(message), { code: ErrorTypes.AUTH_FAILED });
-
 function createP3Verify() {
   const issuer = process.env.P3_SSO_ISSUER;
   const jwksUri = process.env.P3_SSO_JWKS_URI;
@@ -78,14 +73,10 @@ function createP3Verify() {
 
   const tokenStore = standardCache('p3_mcp_token');
   const emailDomain = process.env.P3_SSO_EMAIL_DOMAIN || DEFAULT_EMAIL_DOMAIN;
-  const linkByEmail = isEnabled(process.env.P3_SSO_LINK_EXISTING_USERS);
 
   const resolveDeps = {
     findUser,
     emailDomain,
-    linkByEmail,
-    /** Conditional on the account having no P3 id yet; `updateUser` invalidates the cached user. */
-    linkUser: (user, p3Id) => updateUser(user._id, { p3Id }, { p3Id: { $exists: false } }),
     createUser: ({ email, emailVerified, p3Id, name, username }) =>
       createSocialUser({
         email,
@@ -132,26 +123,14 @@ function createP3Verify() {
       }
 
       const { identity } = verified;
-      const baseConfig = await resolvePreAuthAppConfig(getAppConfig);
-      const email = identity.email;
-      if (email && !isEmailDomainAllowed(email, baseConfig?.registration?.allowedDomains)) {
-        logger.warn(`[p3Login] Email domain not allowed for P3 user ${identity.id}`);
-        return done(authFailed('Email domain not allowed'));
-      }
-
+      // resolveP3User logs how the user was found, created or refused
       const resolved = await resolveP3User(identity, resolveDeps);
       if (!resolved.ok) {
-        logger.warn(`[p3Login] ${resolved.error.code} for P3 user ${identity.id}`);
         return done(null, false, { message: resolved.error.code });
       }
 
-      const { user, created, linked } = resolved;
-      if (created) {
-        logger.info(`[p3Login] Created user ${user._id} for P3 user ${identity.id}`);
-      } else {
-        if (linked) {
-          logger.info(`[p3Login] Linked P3 user ${identity.id} to existing user ${user._id}`);
-        }
+      const { user, created } = resolved;
+      if (!created) {
         const appConfig = await resolveAppConfigForUser(getAppConfig, user);
         await handleExistingUser(user, null, appConfig, user.email);
       }
