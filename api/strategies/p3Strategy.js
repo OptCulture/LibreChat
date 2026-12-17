@@ -1,20 +1,26 @@
 const { Strategy } = require('passport-strategy');
 const { logger } = require('@librechat/data-schemas');
-const { ErrorTypes } = require('librechat-data-provider');
+const { ErrorTypes, CacheKeys } = require('librechat-data-provider');
 const {
   isEnabled,
   standardCache,
   resolveP3User,
   P3_PROVIDER,
+  grantMcpAccess,
   isEmailDomainAllowed,
   createJwksKeyResolver,
   resolvePreAuthAppConfig,
   resolveAppConfigForUser,
   createAssertionVerifier,
+  saveP3Token,
 } = require('@librechat/api');
 const { createSocialUser, handleExistingUser } = require('./process');
 const { getAppConfig } = require('~/server/services/Config');
-const { findUser, updateUser } = require('~/models');
+const { getFlowStateManager } = require('~/config');
+const { getLogStores } = require('~/cache');
+const db = require('~/models');
+
+const { findUser, updateUser } = db;
 
 const DEFAULT_AUDIENCE = 'xio';
 const DEFAULT_EMAIL_DOMAIN = 'p3.optculture.local';
@@ -26,6 +32,9 @@ const DEFAULT_EMAIL_DOMAIN = 'p3.optculture.local';
  * with `aud` = Xio), and P3's frontend posts it into the Xio iframe as the form field
  * `assertion`. The assertion is verified against P3's JWKS; the logic lives in
  * `@librechat/api` (auth/p3), this file only wires it to passport and the models.
+ *
+ * With `P3_SSO_MCP_SERVER` set, P3 may also post `mcp_token`, an access token for that MCP server
+ * bound to the assertion by its `mcp_token_hash` claim; it connects the user to the server.
  */
 class P3Strategy extends Strategy {
   constructor(verify) {
@@ -39,7 +48,8 @@ class P3Strategy extends Strategy {
     if (!assertion) {
       return this.fail({ message: 'missing_assertion' }, 400);
     }
-    this._verify(assertion, (err, user, info) => {
+    const mcpToken = typeof req.body?.mcp_token === 'string' ? req.body.mcp_token.trim() : '';
+    this._verify(assertion, mcpToken, (err, user, info) => {
       if (err) {
         return this.error(err);
       }
@@ -66,6 +76,7 @@ function createP3Verify() {
     replayStore: standardCache('p3_sso_jti'),
   });
 
+  const tokenStore = standardCache('p3_mcp_token');
   const emailDomain = process.env.P3_SSO_EMAIL_DOMAIN || DEFAULT_EMAIL_DOMAIN;
   const linkByEmail = isEnabled(process.env.P3_SSO_LINK_EXISTING_USERS);
 
@@ -89,7 +100,30 @@ function createP3Verify() {
       }),
   };
 
-  return async (assertion, done) => {
+  const mcpServer = process.env.P3_SSO_MCP_SERVER;
+
+  /** Never fails sign-in: without the grant the user can still connect from MCP settings. */
+  const grantMcp = async (user, identity, token) => {
+    if (!mcpServer || !token) {
+      return;
+    }
+    try {
+      const result = await grantMcpAccess(user._id.toString(), token, identity.mcpTokenHash, {
+        serverName: mcpServer,
+        flowManager: getFlowStateManager(getLogStores(CacheKeys.FLOWS)),
+        db,
+      });
+      if (result.ok) {
+        logger.info(`[p3Login] Connected user ${user._id} to MCP server ${mcpServer}`);
+      } else {
+        logger.warn(`[p3Login] MCP token refused for P3 user ${identity.id}: ${result.error.code}`);
+      }
+    } catch (error) {
+      logger.error(`[p3Login] Failed to store MCP token for user ${user._id}:`, error);
+    }
+  };
+
+  return async (assertion, mcpToken, done) => {
     try {
       const verified = await verifyAssertion(assertion);
       if (!verified.ok) {
@@ -120,6 +154,10 @@ function createP3Verify() {
         }
         const appConfig = await resolveAppConfigForUser(getAppConfig, user);
         await handleExistingUser(user, null, appConfig, user.email);
+      }
+      await grantMcp(user, identity, mcpToken);
+      if (identity.p3Token) {
+        await saveP3Token(tokenStore, String(user._id), identity.p3Token);
       }
       return done(null, user);
     } catch (error) {

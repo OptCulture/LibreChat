@@ -30,6 +30,10 @@ export interface P3Identity {
   emailVerified: boolean;
   name?: string;
   username?: string;
+  /** base64url SHA-256 of the MCP access token P3 posted with this assertion */
+  mcpTokenHash?: string;
+  /** The user's P3 token for Xio's internal MCP; server-side only, never sent to the browser. */
+  p3Token?: string;
 }
 
 export type AssertionResult =
@@ -113,6 +117,13 @@ function toIdentity(claims: JwtPayload): P3Identity {
     emailVerified: email != null && claims.email_verified === true,
     name: typeof claims.name === 'string' ? claims.name : undefined,
     username: typeof claims.preferred_username === 'string' ? claims.preferred_username : undefined,
+    mcpTokenHash: typeof claims.mcp_token_hash === 'string' ? claims.mcp_token_hash : undefined,
+    p3Token:
+      typeof claims.p3_token === 'string' &&
+      claims.p3_token.length > 0 &&
+      claims.p3_token.length < 8192
+        ? claims.p3_token
+        : undefined,
   };
 }
 

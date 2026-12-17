@@ -61,6 +61,11 @@ describe('createAssertionVerifier', () => {
     });
   });
 
+  it('carries the hash of the MCP token posted with the assertion', async () => {
+    const result = await verifier()(sign({ mcp_token_hash: 'abc' }));
+    expect(result.ok && result.identity.mcpTokenHash).toBe('abc');
+  });
+
   it('accepts each assertion once', async () => {
     const verify = verifier();
     const token = sign();

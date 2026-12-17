@@ -154,3 +154,23 @@ Live acceptance of MCP-issued OAuth tokens by `/api/campaigns/schedule` remains
 unverified until an authorized campaign is scheduled. The POC lacks production
 write scopes and granular permission enforcement; the API must enforce object
 ownership and permissions. Skill text and MCP annotations do not provide them.
+
+## Automatic MCP login (P3 token)
+
+P3's SSO assertion carries the signed-in user's P3 token (`p3_token` claim). On sign-in LibreChat
+stores it server-side per user (cache `p3_mcp_token`, expires with the token) and never sends it to
+the browser. Point the **internal** OptCulture MCP at it with the `{{LIBRECHAT_P3_TOKEN}}` header
+placeholder in `librechat.yaml`:
+
+```yaml
+mcpServers:
+  optculture-internal:
+    type: streamable-http
+    url: http://localhost:<internal-mcp-port>/mcp
+    headers:
+      Authorization: "Bearer {{LIBRECHAT_P3_TOKEN}}"
+```
+
+The internal MCP reads the roles from that token on every call. A user without a stored token gets
+an empty bearer and the MCP refuses write tools. Not yet verified: that a long-lived MCP connection
+picks up a refreshed token after the user signs in again (reconnect on sign-in if it does not).
