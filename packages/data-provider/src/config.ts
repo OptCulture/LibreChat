@@ -194,6 +194,7 @@ export const DEPLOYMENT_ONLY_CONFIG_PATHS: Readonly<Record<string, DeploymentOnl
   includedTools: 'operator',
   filteredTools: 'operator',
   'interface.colorModeFromUrl': 'startup',
+  'interface.defaultColorMode': 'startup',
   'fileConfig.skills.deletionCleanupConcurrency': 'operator',
   'registration.openidDiscovery': 'startup',
   'registration.oauthStateTtlMs': 'startup',
@@ -3527,6 +3528,9 @@ export const interfaceSchema = z
     /** Frames the welcome screen's agent or endpoint icon in its card, circle and ring. Set to
      *  false for an icon whose own art is the whole mark, such as a transparent logo. */
     landingIconFrame: z.boolean().optional(),
+    /** The composer's placeholder, as text or per-language text, in place of "Message {name}".
+     *  A project's welcome placeholder and the composer's state messages still take precedence. */
+    composerPlaceholder: localizedStringSchema.optional(),
     /** Who a response names above its content: every author (`always`); only an agent other
      *  than the one the header's model selector already shows (`whenDifferent`); or only an agent
      *  other than the conversation's own, whether or not the header shows it (`whenSelected`).
@@ -3589,6 +3593,8 @@ export const interfaceSchema = z
     autoSubmitFromUrl: z.boolean().optional(),
     /** Accept `?theme=dark|light|system` on an entry link as the user's colour mode, so another app can hand its mode over. */
     colorModeFromUrl: z.boolean().optional(),
+    /** The colour mode a user starts in before choosing one; `system` follows the OS. */
+    defaultColorMode: z.enum(['system', 'light', 'dark']).optional(),
     retentionMode: z.nativeEnum(RetentionMode).default(RetentionMode.TEMPORARY),
     retainAgentFiles: z.boolean().optional(),
     runCode: z.boolean().optional(),
@@ -3850,6 +3856,7 @@ export const interfaceSchema = z
     temporaryChat: true,
     autoSubmitFromUrl: true,
     colorModeFromUrl: false,
+    defaultColorMode: 'system',
     runCode: true,
     webSearch: true,
     contextUsage: true,

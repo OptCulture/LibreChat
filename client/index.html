@@ -98,7 +98,12 @@
         try {
           theme = localStorage.getItem('color-theme');
         } catch (e) {
-          /* Web Storage denied by browser policy: the shell falls back to the system theme. */
+          /* Web Storage denied by browser policy: the shell falls back to the default theme. */
+        }
+        /* `interface.defaultColorMode` (packages/api/src/html/handoff.ts) picks the mode
+         * for a user who has not chosen one; ThemeProvider reads the same attribute. */
+        if (!theme) {
+          theme = document.documentElement.getAttribute('data-default-color-mode');
         }
         /* `interface.colorModeFromUrl` marks the shell (packages/api/src/html/handoff.ts)
          * so a link from another app can hand over its colour mode as `?theme=`. It is

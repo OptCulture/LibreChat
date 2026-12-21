@@ -86,6 +86,7 @@ describe('ComposerFrame', () => {
     const surface = screen.getByTestId('composer-surface');
     expect(surface).toHaveClass('shadow-md');
     expect(surface).not.toHaveClass('border-series-6/50');
+    expect(surface).toHaveClass('composer-stroke');
 
     rerender(
       <ComposerFrame
@@ -101,6 +102,8 @@ describe('ComposerFrame', () => {
     );
     expect(surface).toHaveClass('shadow-lg');
     expect(surface).toHaveClass('border-series-6/50');
+    /* The temporary accent keeps its own edge over a theme's composer stroke. */
+    expect(surface).not.toHaveClass('composer-stroke');
   });
 
   it('focuses the draft on a surface or button click, not on popup triggers or marked elements', () => {

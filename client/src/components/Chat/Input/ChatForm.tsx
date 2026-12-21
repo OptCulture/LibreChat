@@ -72,6 +72,7 @@ import { useChatSettings } from '~/Providers/ChatSettingsContext';
 import usePastedTextEdit from '~/hooks/Files/usePastedTextEdit';
 import useAskAnswerMode from '~/hooks/Input/useAskAnswerMode';
 import { useTargetContext } from '~/Providers/TargetContext';
+import useLocalizedConfig from '~/hooks/useLocalizedConfig';
 import useAttachTarget from '~/hooks/Input/useAttachTarget';
 import { handedComposerFilesFamily } from '~/store/handoff';
 import { chatDirectionAtom } from '~/store/chatDirection';
@@ -207,6 +208,11 @@ const ChatForm = memo(function ChatForm({
     setConversation: setAddedConvo,
   } = useAddedChatContext();
   const { data: startupConfig } = useGetStartupConfig();
+  const resolveLocalized = useLocalizedConfig();
+  /** `interface.composerPlaceholder`, under a caller's own (a project's welcome placeholder). */
+  const composerPlaceholder =
+    placeholder ??
+    (resolveLocalized(startupConfig?.interface?.composerPlaceholder, '') || undefined);
 
   const endpoint = useMemo(
     () => conversation?.endpointType ?? conversation?.endpoint,
@@ -467,7 +473,7 @@ const ChatForm = memo(function ChatForm({
     /* Only picks the missing-key placeholder; preparation and answer holds live on the textarea. */
     disabled: disableInputs,
     // The composer IS the free-form answer box while a question pause is live.
-    placeholder: composerReserved ? answerPlaceholder : placeholder,
+    placeholder: composerReserved ? answerPlaceholder : composerPlaceholder,
     // Enter stays live during a run when it can steer/queue instead of send.
     allowSubmitWhileGenerating: steering.duringRunActive || answerMode.composerAnswers,
     onDuringRunModifier: steering.duringRunActive ? handleDuringRunModifier : undefined,

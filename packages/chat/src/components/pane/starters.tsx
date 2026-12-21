@@ -43,21 +43,29 @@ export function iconForTag(tag: string): LucideIcon {
 }
 
 /**
- * The suggested first messages on the welcome screen, as cards in two columns. A starter may
- * begin with a `[Tag]`, shown as a label with a matching icon; the rest is sent as written.
+ * The suggested first messages on the welcome screen, as cards: three in a row, or two columns
+ * for any other count. A starter may begin with a `[Tag]`, shown as a label with a matching icon;
+ * the rest is sent as written.
  */
 export default function ChatStarters({
   starters,
   onSelect,
   className,
 }: ChatStartersProps): ReactElement | null {
-  if (starters.length === 0) {
+  const shown = starters.slice(0, Constants.MAX_CONVO_STARTERS);
+  if (shown.length === 0) {
     return null;
   }
 
   return (
-    <div className={cn('grid w-full grid-cols-1 gap-3 sm:grid-cols-2', className)}>
-      {starters.slice(0, Constants.MAX_CONVO_STARTERS).map((starter, index) => {
+    <div
+      className={cn(
+        'grid w-full grid-cols-1 gap-3 sm:gap-6',
+        shown.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2',
+        className,
+      )}
+    >
+      {shown.map((starter, index) => {
         const { tag, text } = parseStarter(starter);
         const Icon = tag ? iconForTag(tag) : null;
         return (
@@ -66,7 +74,7 @@ export default function ChatStarters({
             type="button"
             onClick={() => onSelect(text)}
             style={{ '--starter-delay': `${index * 75}ms` } as CSSProperties}
-            className="animate-starter-in border-border-light bg-surface-card text-text-primary hover:border-brand-purple/40 focus-visible:ring-ring-primary hover:shadow-brand-purple/10 flex min-w-0 cursor-pointer flex-col items-start rounded-xl border p-4 text-start transition-colors duration-200 hover:shadow-sm focus-visible:ring-2 focus-visible:outline-none motion-reduce:animate-none"
+            className="animate-starter-in border-brand-purple/25 bg-surface-card text-text-primary hover:border-brand-purple/60 hover:bg-surface-card-hover focus-visible:ring-ring-primary flex min-w-0 cursor-pointer flex-col items-start rounded-lg border p-4 text-start transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none motion-reduce:animate-none"
           >
             {tag != null && (
               <span className="mb-[11px] flex w-full items-center justify-between gap-3">
@@ -76,7 +84,7 @@ export default function ChatStarters({
                 {Icon && <Icon className="text-text-muted/80 size-4 shrink-0" aria-hidden="true" />}
               </span>
             )}
-            <span className="line-clamp-2 text-sm leading-5 break-words">{text}</span>
+            <span className="text-1xs line-clamp-2 leading-5 break-words">{text}</span>
           </button>
         );
       })}

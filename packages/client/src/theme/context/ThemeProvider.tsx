@@ -251,9 +251,18 @@ const writeStorage = (key: string, value?: string): void => {
   }
 };
 
+/** `interface.defaultColorMode`, marked on `<html>` by the server (packages/api/src/html/handoff.ts). */
+const getDefaultTheme = (): AppearanceMode => {
+  if (typeof document === 'undefined') {
+    return 'system';
+  }
+  const mode = document.documentElement.getAttribute('data-default-color-mode');
+  return mode === 'light' || mode === 'dark' ? mode : 'system';
+};
+
 const getInitialTheme = (): AppearanceMode => {
   const stored = readStorage(THEME_KEY);
-  return stored && isAppearanceMode(stored) ? stored : 'system';
+  return stored && isAppearanceMode(stored) ? stored : getDefaultTheme();
 };
 
 const getStoredThemeState = (): InitialThemeState => {
@@ -820,7 +829,7 @@ export function ThemeProvider({
   );
 
   const resetTheme = useCallback(() => {
-    setTheme('system');
+    setTheme(getDefaultTheme());
     setThemeDefinition(undefined);
     writeThemeStorage(THEME_COLORS_KEY);
     restoreAppliedTheme();

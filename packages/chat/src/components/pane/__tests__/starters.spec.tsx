@@ -21,6 +21,16 @@ describe('ChatStarters', () => {
     );
   });
 
+  it.each([
+    [['a', 'b', 'c'], 'sm:grid-cols-3'],
+    [['a', 'b'], 'sm:grid-cols-2'],
+    [['a', 'b', 'c', 'd'], 'sm:grid-cols-2'],
+  ])('lays %p out in %s', (starters, columns) => {
+    render(<ChatStarters starters={starters} onSelect={jest.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'a' }).parentElement).toHaveClass(columns);
+  });
+
   it('sends the chosen suggestion as written', () => {
     const onSelect = jest.fn();
     render(<ChatStarters starters={['first', 'second']} onSelect={onSelect} />);

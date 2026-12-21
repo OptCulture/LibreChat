@@ -188,6 +188,17 @@ describe('loadDefaultInterface', () => {
     expect(enabled?.colorModeFromUrl).toBe(true);
   });
 
+  it('defaults the colour mode to system and keeps a configured one', async () => {
+    const unset = await loadDefaultInterface({ config: {}, configDefaults: getConfigDefaults() });
+    const light = await loadDefaultInterface({
+      config: { interface: { defaultColorMode: 'light' } },
+      configDefaults: getConfigDefaults(),
+    });
+
+    expect(unset?.defaultColorMode).toBe('system');
+    expect(light?.defaultColorMode).toBe('light');
+  });
+
   it('preserves a disabled build info flag', async () => {
     const config: Partial<TCustomConfig> = {
       interface: {
@@ -574,6 +585,7 @@ describe('welcome screen heading and footer', () => {
     expect(interfaceConfig?.landingIconFrame).toBe(true);
     expect(interfaceConfig?.messageAuthor).toBe('always');
     expect(interfaceConfig?.conversationIcons).toBe(true);
+    expect(interfaceConfig).not.toHaveProperty('composerPlaceholder');
   });
 
   it('copies the configured settings through', async () => {
@@ -585,10 +597,12 @@ describe('welcome screen heading and footer', () => {
           landingIconFrame: false,
           messageAuthor: 'whenDifferent',
           conversationIcons: false,
+          composerPlaceholder: { en: 'Ask Xio...', de: 'Frag Xio...' },
         },
       },
       configDefaults: getConfigDefaults(),
     });
+    expect(interfaceConfig?.composerPlaceholder).toEqual({ en: 'Ask Xio...', de: 'Frag Xio...' });
     expect(interfaceConfig?.landingHeading).toBe('greeting');
     expect(interfaceConfig?.landingFooter).toBe('composer');
     expect(interfaceConfig?.landingIconFrame).toBe(false);

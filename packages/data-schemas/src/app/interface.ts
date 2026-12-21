@@ -95,6 +95,7 @@ export async function loadDefaultInterface({
     landingHeading: interfaceConfig?.landingHeading ?? defaults.landingHeading,
     landingFooter: interfaceConfig?.landingFooter ?? defaults.landingFooter,
     landingIconFrame: interfaceConfig?.landingIconFrame ?? defaults.landingIconFrame,
+    composerPlaceholder: interfaceConfig?.composerPlaceholder,
     messageAuthor: interfaceConfig?.messageAuthor ?? defaults.messageAuthor,
     conversationIcons: interfaceConfig?.conversationIcons ?? defaults.conversationIcons,
     customSidebar: {
@@ -103,6 +104,7 @@ export async function loadDefaultInterface({
     },
     autoSubmitFromUrl: interfaceConfig?.autoSubmitFromUrl ?? defaults.autoSubmitFromUrl,
     colorModeFromUrl: interfaceConfig?.colorModeFromUrl ?? defaults.colorModeFromUrl,
+    defaultColorMode: interfaceConfig?.defaultColorMode ?? defaults.defaultColorMode,
     buildInfo: interfaceConfig?.buildInfo ?? defaults.buildInfo,
     mascot: interfaceConfig?.mascot ?? defaults.mascot,
     contextUsage: interfaceConfig?.contextUsage ?? defaults.contextUsage,
