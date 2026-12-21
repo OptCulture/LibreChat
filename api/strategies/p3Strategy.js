@@ -20,7 +20,7 @@ const db = require('~/models');
 const { findUser } = db;
 
 const DEFAULT_AUDIENCE = 'xio';
-const DEFAULT_EMAIL_DOMAIN = 'optculture.local.com';
+const DEFAULT_EMAIL_DOMAIN = 'optculture.lc.com';
 
 /**
  * Embedded single sign-on from the OptCulture P3 app.

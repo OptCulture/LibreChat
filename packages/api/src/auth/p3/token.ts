@@ -28,7 +28,11 @@ export function p3TokenTtlMs(token: string, now: number = Date.now()): number {
   return DEFAULT_TTL_MS;
 }
 
-export async function saveP3Token(store: P3TokenStore, userId: string, token: string) {
+export async function saveP3Token(
+  store: P3TokenStore,
+  userId: string,
+  token: string,
+): Promise<void> {
   const ttl = p3TokenTtlMs(token);
   if (ttl <= 0) {
     return;

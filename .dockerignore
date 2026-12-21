@@ -13,5 +13,14 @@ librechat*
 Dockerfile*
 docs
 
+# Build output and local-only folders: the image rebuilds every dist, and changing
+# logs would otherwise invalidate the COPY layer cache on every build
+**/dist
+logs
+e2e
+helm
+coverage
+*.log
+
 # Ignore all hidden files
 .*
