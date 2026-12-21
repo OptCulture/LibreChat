@@ -7,9 +7,13 @@ const {
   getAuthUserDocCacheMode,
   AGENT_TRIGGER_SCOPE,
   continueAfterBearerRetirement,
+  standardCache,
+  loadP3Token,
 } = require('@librechat/api');
 const { getUserById, updateUser } = require('~/models');
 const getLogStores = require('~/cache/getLogStores');
+
+const p3TokenStore = standardCache('p3_mcp_token');
 
 const AGENT_TRIGGER_ADMISSION_PATHS = ['/api/agents/chat/agents', '/api/agents/chat/steer/deliver'];
 
@@ -71,6 +75,13 @@ const jwtLogin = () =>
                 await runAsSystem(() => updateUser(user.id, { role: user.role }));
               }
               await remember(roleMissing);
+              if (user.provider === 'p3') {
+                /** Per request, non-enumerable: never written to the user doc cache or sent to a client */
+                const p3Token = await loadP3Token(p3TokenStore, user.id);
+                if (p3Token) {
+                  Object.defineProperty(user, 'p3Token', { value: p3Token, enumerable: false });
+                }
+              }
               done(null, user);
             },
             isTokenRetired,

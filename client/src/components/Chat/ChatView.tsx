@@ -16,13 +16,13 @@ import type { TChatProject, TMessage } from 'librechat-data-provider';
 import type { ChatFormValues } from '~/common';
 import { AddedChatContext, ChatFormProvider, useChatContext, useFileMapContext } from '~/Providers';
 import { AssistantsMapContext, useAssistantsMapContext } from '~/Providers/AssistantsMapContext';
+import ConversationStarters, { useConversationStarters } from './Input/ConversationStarters';
 import { AgentsMapContext, useAgentsMapContext } from '~/Providers/AgentsMapContext';
 import { ComposerPreferencesContext } from '~/Providers/ComposerPreferencesContext';
 import Footer, { useLandingFooter, useConfiguredFooter } from './Footer';
 import { useChatSettings } from '~/Providers/ChatSettingsContext';
 import ApprovalProvider from './Messages/Content/ApprovalContext';
 import { preloadMessages, renderMessages } from './Messages/load';
-import ConversationStarters from './Input/ConversationStarters';
 import ProjectBadge from '~/components/Projects/ProjectBadge';
 import { OwnerTextProvider } from './Messages/PrivateText';
 import { TargetContext } from '~/Providers/TargetContext';
@@ -85,6 +85,7 @@ function ChatViewPane({
   const modularChat = useRecoilValue(store.modularChat);
   const speechSettingsInitialized = useRecoilValue(store.speechSettingsInitialized);
   const centerFormOnLanding = useRecoilValue(store.centerFormOnLanding);
+  const maximizeChatSpace = useRecoilValue(store.maximizeChatSpace);
   const pendingAction = useAtomValue(
     pendingApprovalActionFamily(conversationId ?? Constants.NEW_CONVO),
   );
@@ -138,6 +139,14 @@ function ChatViewPane({
         : assistantsMap,
     [assistantsMap, target.assistant, chat.conversation?.endpoint],
   );
+  /** With starters, the welcome screen shows them as cards under the greeting and docks the
+   *  composer at the bottom; centring the composer would put it over the cards. */
+  const starterCount = useConversationStarters({
+    agentsMap: selectedAgents,
+    assistantMap: selectedAssistants,
+  }).length;
+  const startersInLanding = starterCount > 0;
+  const centerForm = centerFormOnLanding && !startersInLanding;
   const addedChatHelpers = useAddedResponse();
   const addedTarget = useTarget(addedChatHelpers.conversation, addedChatHelpers.setConversation);
   const readiness = useMemo(
@@ -183,7 +192,15 @@ function ChatViewPane({
                               )}
                               renderBadge={(projectId) => <ProjectBadge projectId={projectId} />}
                               renderMessages={renderMessages}
-                              landing={<Landing centerFormOnLanding={centerFormOnLanding} />}
+                              landing={
+                                <Landing
+                                  centerFormOnLanding={centerForm}
+                                  maximizeChatSpace={maximizeChatSpace}
+                                  starters={
+                                    startersInLanding ? <ConversationStarters /> : undefined
+                                  }
+                                />
+                              }
                               renderColumn={(column, { isLanding }) => (
                                 <OwnerTextProvider
                                   messages={messages}
@@ -198,7 +215,7 @@ function ChatViewPane({
                                   {column}
                                 </OwnerTextProvider>
                               )}
-                              starters={<ConversationStarters />}
+                              starters={startersInLanding ? undefined : <ConversationStarters />}
                               renderComposer={({
                                 isLanding,
                                 footerBelow,
@@ -217,7 +234,7 @@ function ChatViewPane({
                                     autoSendText={autoSendText}
                                     speechSettingsInitialized={speechSettingsInitialized}
                                     footerBelow={footerBelow}
-                                    centerFormOnLanding={centerFormOnLanding}
+                                    centerFormOnLanding={centerForm}
                                   />
                                 </div>
                               )}

@@ -112,7 +112,7 @@ const {
 } = require('./services/Channels');
 const { resumeAgentEventDetachedAction } = require('./services/Agents/detachedActionResume');
 const { initializeScheduleEngine, recordExpiredScheduleApproval } = require('./services/Schedules');
-const { jwtLogin, ldapLogin, passportLogin } = require('~/strategies');
+const { jwtLogin, ldapLogin, passportLogin, p3Login } = require('~/strategies');
 const { startExpiredFileSweep } = require('./services/Files/process');
 const { checkMigrations } = require('./services/start/migration');
 const optionalJwtAuth = require('./middleware/optionalJwtAuth');
@@ -460,6 +460,12 @@ const startServer = async () => {
     passport.use(ldapLogin);
   }
 
+  /* Embedded SSO from the OptCulture P3 app (independent of public social login) */
+  const p3SsoEnabled = isEnabled(process.env.P3_SSO_ENABLED);
+  if (p3SsoEnabled) {
+    passport.use(p3Login());
+  }
+
   if (isEnabled(ALLOW_SOCIAL_LOGIN)) {
     await configureSocialLogins(app, appConfig);
   }
@@ -469,6 +475,9 @@ const startServer = async () => {
 
   /* Pre-auth tenant context for unauthenticated routes that need tenant scoping.
    * The reverse proxy / auth gateway sets `X-Tenant-Id` header for multi-tenant deployments. */
+  if (p3SsoEnabled) {
+    app.use('/oauth/p3', preAuthTenantMiddleware, require('./routes/p3Sso')());
+  }
   app.use('/oauth', preAuthTenantMiddleware, routes.oauth);
   /* API Endpoints */
   app.use('/api/auth', preAuthTenantMiddleware, routes.auth);

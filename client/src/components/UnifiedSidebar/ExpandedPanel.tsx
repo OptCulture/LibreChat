@@ -6,9 +6,11 @@ import type { NavLink } from '~/common';
 import { useShortcutAriaKey, useShortcutHint } from '~/hooks/useKeyboardShortcuts';
 import { useActivePanel, resolveActivePanel, DEFAULT_PANEL } from '~/Providers';
 import AgentMarketplaceButton from '~/components/Nav/AgentMarketplaceButton';
+import ArchivedChatsButton from '~/components/Nav/ArchivedChatsButton';
 import { CLOSE_SIDEBAR_ID } from '~/components/Chat/Menus/OpenSidebar';
 import useDirection, { inlineSide } from '~/hooks/Nav/useDirection';
 import useNewChat from '~/hooks/Conversations/useNewChat';
+import { useGetStartupConfig } from '~/data-provider';
 import { lazyWithRecovery } from '~/lib/assets/lazy';
 import { useLocalize } from '~/hooks';
 
@@ -144,6 +146,16 @@ function ExpandedPanel({
   const { active, setActive } = useActivePanel();
   const effectiveActive = resolveActivePanel(active, links);
   const isInsightsRoute = location.pathname.startsWith('/insights');
+  const { data: startupConfig } = useGetStartupConfig();
+  const layout = startupConfig?.interface?.customSidebar;
+  /** `showNewChatAtTop` moves New Chat into the chat history panel, so the icon leaves the
+   *  rail only while that panel is open: collapsed, or on another panel, it stays reachable. */
+  const showRailNewChat = !(
+    layout?.showNewChatAtTop === true &&
+    expanded &&
+    !isInsightsRoute &&
+    effectiveActive === DEFAULT_PANEL
+  );
 
   const toggleLabel = expanded ? 'com_nav_close_sidebar' : 'com_nav_open_sidebar';
   const toggleClick = expanded ? onCollapse : onExpand;
@@ -171,8 +183,9 @@ function ExpandedPanel({
           </Button>
         }
       />
-      <NewChatButton setActive={setActive} switchToHistory={switchToHistory} />
+      {showRailNewChat && <NewChatButton setActive={setActive} switchToHistory={switchToHistory} />}
       <AgentMarketplaceButton />
+      {layout?.showArchived === true && <ArchivedChatsButton side={tooltipSide} />}
       <div className="border-border-inset mx-2 border-b" />
       <div className="flex flex-col gap-1 overflow-y-auto">
         {links.map((link) => (
@@ -194,11 +207,13 @@ function ExpandedPanel({
         ))}
       </div>
 
-      <div className="mt-auto">
-        <Suspense fallback={<Skeleton className="h-9 w-9 rounded-lg" />}>
-          <AccountSettings collapsed />
-        </Suspense>
-      </div>
+      {layout?.showAccount !== false && (
+        <div className="mt-auto">
+          <Suspense fallback={<Skeleton className="h-9 w-9 rounded-lg" />}>
+            <AccountSettings collapsed />
+          </Suspense>
+        </div>
+      )}
     </div>
   );
 }

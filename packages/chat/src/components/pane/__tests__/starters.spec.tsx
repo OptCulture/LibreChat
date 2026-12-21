@@ -3,7 +3,7 @@
  */
 import { Constants } from 'librechat-data-provider';
 import { fireEvent, render, screen } from '@testing-library/react';
-import ChatStarters from '../starters';
+import ChatStarters, { iconForTag, parseStarter } from '../starters';
 
 describe('ChatStarters', () => {
   it('renders nothing without suggestions', () => {
@@ -37,5 +37,44 @@ describe('ChatStarters', () => {
     expect(
       screen.getByRole('button', { name: 'second' }).style.getPropertyValue('--starter-delay'),
     ).toBe('75ms');
+  });
+
+  it('shows a leading [Tag] as the card label and sends only the text', () => {
+    const onSelect = jest.fn();
+    render(
+      <ChatStarters
+        starters={['[Performance Audit] Review my recent campaigns.']}
+        onSelect={onSelect}
+      />,
+    );
+
+    const card = screen.getByRole('button');
+    expect(screen.getByText('Performance Audit')).toBeInTheDocument();
+    expect(screen.getByText('Review my recent campaigns.')).toBeInTheDocument();
+
+    fireEvent.click(card);
+    expect(onSelect).toHaveBeenCalledWith('Review my recent campaigns.');
+  });
+});
+
+describe('parseStarter', () => {
+  it('reads a leading tag', () => {
+    expect(parseStarter('[Executive Summary]  Show me a dashboard.')).toEqual({
+      tag: 'Executive Summary',
+      text: 'Show me a dashboard.',
+    });
+  });
+
+  it('leaves a starter without a leading tag as written', () => {
+    for (const text of ['Plain starter', 'Compare [A] and [B]', '[Tag]', '[] Empty tag']) {
+      expect(parseStarter(text)).toEqual({ text });
+    }
+  });
+});
+
+describe('iconForTag', () => {
+  it('falls back to the sparkle for unknown tags', () => {
+    expect(iconForTag('Audience Insights')).not.toBe(iconForTag('Something else'));
+    expect(iconForTag('Something else')).toBe(iconForTag('Another'));
   });
 });

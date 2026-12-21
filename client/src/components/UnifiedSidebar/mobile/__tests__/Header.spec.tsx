@@ -1,7 +1,18 @@
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { render, screen } from '@testing-library/react';
+import type { TCustomSidebarConfig } from 'librechat-data-provider';
 import type { NavLink } from '~/common';
+
+let mockCustomSidebar: TCustomSidebarConfig | undefined;
+
+jest.mock('~/data-provider', () => ({
+  useGetStartupConfig: () => ({ data: { interface: { customSidebar: mockCustomSidebar } } }),
+}));
+
+jest.mock('~/components/Nav/SettingsTabs/General/ArchivedChatsModal', () => ({
+  ArchivedChatsModal: () => null,
+}));
 
 jest.mock('~/hooks', () => ({
   useLocalize: () => (key: string) => key,
@@ -51,6 +62,10 @@ import Header from '../Header';
 const links = [] as NavLink[];
 
 describe('mobile drawer header', () => {
+  beforeEach(() => {
+    mockCustomSidebar = undefined;
+  });
+
   it('claims the close identity while the drawer is open', () => {
     render(
       <Header
@@ -226,5 +241,43 @@ describe('mobile drawer header', () => {
 
     expect(screen.getByTestId('nav-new-chat-fab')).toBeInTheDocument();
     expect(screen.queryByTestId('nav-agents-marketplace-button')).not.toBeInTheDocument();
+  });
+
+  it('carries the account button and no archive icon by default', async () => {
+    render(
+      <Header
+        links={links}
+        expanded={true}
+        onClose={jest.fn()}
+        onNewChat={jest.fn()}
+        switchToHistory={true}
+      />,
+      {
+        wrapper: MemoryRouter,
+      },
+    );
+
+    expect(await screen.findByTestId('nav-user')).toBeInTheDocument();
+    expect(screen.queryByTestId('nav-archived-chats')).not.toBeInTheDocument();
+  });
+
+  it('follows customSidebar.showArchived and showAccount', () => {
+    mockCustomSidebar = { showArchived: true, showAccount: false };
+    render(
+      <Header
+        links={links}
+        expanded={true}
+        onClose={jest.fn()}
+        onNewChat={jest.fn()}
+        switchToHistory={true}
+      />,
+      {
+        wrapper: MemoryRouter,
+      },
+    );
+
+    expect(screen.getByTestId('nav-archived-chats')).toBeInTheDocument();
+    expect(screen.queryByTestId('nav-user')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('skeleton')).not.toBeInTheDocument();
   });
 });

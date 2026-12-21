@@ -103,6 +103,8 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
   const { user, logout } = useAuthContext();
   const { data: startupConfig } = useGetStartupConfig();
   const { privacyPolicyUrl, termsOfServiceUrl } = policyUrls(startupConfig);
+  /** `customSidebar.showArchived` gives Archived Chats its own sidebar icon instead. */
+  const showArchivedItem = startupConfig?.interface?.customSidebar?.showArchived !== true;
   const setShowSettings = useSetAtom(settingsOpenAtom);
   const setShowFiles = useSetAtom(showFilesDialogAtom);
   const setFilesDialogTrigger = useSetAtom(filesDialogTriggerAtom);
@@ -155,10 +157,12 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
           privacyPolicyURL={privacyPolicyUrl}
           onShowShortcuts={() => setShowShortcutsDialog(true)}
         />
-        <Menu.MenuItem onClick={() => setShowArchived(true)} className="select-item text-sm">
-          <Archive className="icon-md" aria-hidden="true" />
-          {localize('com_nav_archived_chats')}
-        </Menu.MenuItem>
+        {showArchivedItem && (
+          <Menu.MenuItem onClick={() => setShowArchived(true)} className="select-item text-sm">
+            <Archive className="icon-md" aria-hidden="true" />
+            {localize('com_nav_archived_chats')}
+          </Menu.MenuItem>
+        )}
 
         <Menu.MenuItem
           onClick={() => {

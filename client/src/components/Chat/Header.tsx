@@ -23,6 +23,7 @@ import { PullRequestChip } from './PullRequest';
 import BookmarkMenu from './Menus/BookmarkMenu';
 import { useChatContext } from '~/Providers';
 import AddMultiConvo from './AddMultiConvo';
+import OpenInNewTab from './OpenInNewTab';
 import { useHasAccess } from '~/hooks';
 import { Session } from './Session';
 import { cn } from '~/utils';
@@ -177,6 +178,7 @@ function Header({
             readOnly={readOnly}
           />
           {showTemporaryChat && <TemporaryChat />}
+          <OpenInNewTab />
         </div>
       </div>
     </div>

@@ -86,7 +86,11 @@ jest.mock('~/data-provider', () => ({
   useProjectQuery: () => ({ data: undefined }),
 }));
 
-jest.mock('../Input/ConversationStarters', () => () => null);
+jest.mock('../Input/ConversationStarters', () => ({
+  __esModule: true,
+  default: () => null,
+  useConversationStarters: () => [],
+}));
 jest.mock('../Presentation', () => ({ children }: { children: React.ReactNode }) => (
   <>{children}</>
 ));
@@ -114,6 +118,7 @@ jest.mock('~/store', () => ({
   __esModule: true,
   default: {
     centerFormOnLanding: {},
+    maximizeChatSpace: {},
   },
 }));
 

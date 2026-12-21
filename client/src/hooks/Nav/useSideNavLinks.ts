@@ -221,9 +221,12 @@ export default function useSideNavLinks({
       });
     }
 
+    /** Layout only: hiding the entry leaves MCP permissions, connections and tool calls as
+     *  they are, and a stale `mcp-builder` selection falls back to chat history. */
     if (
-      (hasAccessToUseMCPSettings && availableMCPServers && availableMCPServers.length > 0) ||
-      hasAccessToCreateMCP
+      interfaceConfig.customSidebar?.showMCPSettings !== false &&
+      ((hasAccessToUseMCPSettings && availableMCPServers && availableMCPServers.length > 0) ||
+        hasAccessToCreateMCP)
     ) {
       links.push({
         title: 'com_nav_setting_mcp',
@@ -259,6 +262,7 @@ export default function useSideNavLinks({
     hasAccessToSchedules,
     interfaceConfig.schedules,
     interfaceConfig.parameters,
+    interfaceConfig.customSidebar?.showMCPSettings,
     endpointType,
     hasAccessToBookmarks,
     availableMCPServers,

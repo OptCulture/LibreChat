@@ -4,10 +4,12 @@
 const PINNED_ROW_SELECTOR = '[data-testid="convo-item"],[data-testid="favorite-item"]';
 
 /** Where focus goes when a removed row has no neighbour left. In sidebar order:
- *  the expanded panel's own control, the mobile drawer's, then the chat
- *  header's. */
+ *  the expanded panel's own control, the chat history row that
+ *  `customSidebar.showNewChatAtTop` adds (the rail's icon steps aside for it),
+ *  the mobile drawer's, then the chat header's. */
 const NEW_CHAT_CONTROLS = [
   '[data-testid="new-chat-button"]',
+  '[data-testid="sidebar-new-chat-button"]',
   '[data-testid="nav-new-chat-fab"]',
   '[data-testid="header-new-chat-button"]',
 ];

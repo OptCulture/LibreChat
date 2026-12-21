@@ -11,11 +11,12 @@ export function isModelSelectorShown(startupConfig?: TStartupConfig | null): boo
   return interfaceConfig.modelSelect !== false || modelSpecs.length > 0;
 }
 
-/** `interface.messageAuthor`: a response need not repeat the author a shown selector names. */
+/** `interface.messageAuthor`: a response need not name the conversation's own agent, always
+ *  (`whenSelected`) or while a shown selector already names it (`whenDifferent`). */
 export function useHideSelectedAuthor(): boolean {
   const { data: startupConfig } = useGetStartupConfig();
+  const mode = startupConfig?.interface?.messageAuthor;
   return (
-    startupConfig?.interface?.messageAuthor === 'whenDifferent' &&
-    isModelSelectorShown(startupConfig)
+    mode === 'whenSelected' || (mode === 'whenDifferent' && isModelSelectorShown(startupConfig))
   );
 }

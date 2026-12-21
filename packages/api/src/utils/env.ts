@@ -146,6 +146,12 @@ export function createSafeUser(
     safeUser.federatedTokens = user.federatedTokens;
   }
 
+  /** Non-enumerable on the user object, so it is read by name, not copied by iteration */
+  const p3Token = (user as { p3Token?: string }).p3Token;
+  if (p3Token) {
+    Object.defineProperty(safeUser, 'p3Token', { value: p3Token, enumerable: false });
+  }
+
   return safeUser;
 }
 
@@ -212,6 +218,7 @@ const RESOLVABLE_PLACEHOLDER_PATTERN = new RegExp(
     `LIBRECHAT_BODY_(?:${ALLOWED_BODY_FIELDS.map((field) => field.toUpperCase()).join('|')})`,
     `LIBRECHAT_AGENT_(?:${ALLOWED_AGENT_FIELDS.map((field) => field.toUpperCase()).join('|')})`,
     OPENID_PLACEHOLDER_NAMES,
+    'LIBRECHAT_P3_TOKEN',
   ]
     .map((names) => `\\{\\{(?:${names})\\}\\}`)
     .join('|'),
@@ -417,6 +424,12 @@ function processSingleValue({
   }
 
   value = processUserPlaceholders(value, user, isHeader);
+
+  /** The signed-in P3 user's token, for the internal OptCulture MCP; admin-authored config only */
+  if (value.includes('{{LIBRECHAT_P3_TOKEN}}')) {
+    const p3Token = (user as { p3Token?: string } | undefined)?.p3Token;
+    value = value.replaceAll('{{LIBRECHAT_P3_TOKEN}}', () => p3Token ?? '');
+  }
 
   value = beforeCredentialResolution?.(value) ?? value;
   const openidTokenInfo = extractOpenIDTokenInfo(user);

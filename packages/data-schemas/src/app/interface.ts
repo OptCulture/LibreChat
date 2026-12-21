@@ -94,8 +94,13 @@ export async function loadDefaultInterface({
     customWelcome: interfaceConfig?.customWelcome ?? defaults.customWelcome,
     landingHeading: interfaceConfig?.landingHeading ?? defaults.landingHeading,
     landingFooter: interfaceConfig?.landingFooter ?? defaults.landingFooter,
+    landingIconFrame: interfaceConfig?.landingIconFrame ?? defaults.landingIconFrame,
     messageAuthor: interfaceConfig?.messageAuthor ?? defaults.messageAuthor,
     conversationIcons: interfaceConfig?.conversationIcons ?? defaults.conversationIcons,
+    customSidebar: {
+      ...defaults.customSidebar,
+      ...removeNullishValues(interfaceConfig?.customSidebar ?? {}),
+    },
     autoSubmitFromUrl: interfaceConfig?.autoSubmitFromUrl ?? defaults.autoSubmitFromUrl,
     colorModeFromUrl: interfaceConfig?.colorModeFromUrl ?? defaults.colorModeFromUrl,
     buildInfo: interfaceConfig?.buildInfo ?? defaults.buildInfo,
