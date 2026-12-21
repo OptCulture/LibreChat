@@ -95,6 +95,7 @@ export async function loadDefaultInterface({
     landingHeading: interfaceConfig?.landingHeading ?? defaults.landingHeading,
     landingFooter: interfaceConfig?.landingFooter ?? defaults.landingFooter,
     landingIconFrame: interfaceConfig?.landingIconFrame ?? defaults.landingIconFrame,
+    composerPlaceholder: interfaceConfig?.composerPlaceholder,
     messageAuthor: interfaceConfig?.messageAuthor ?? defaults.messageAuthor,
     conversationIcons: interfaceConfig?.conversationIcons ?? defaults.conversationIcons,
     customSidebar: {

@@ -19,11 +19,16 @@ const containerClassName = `${iconContainerClassName} rounded-full bg-presentati
 /** No frame: the avatar image keeps its own shape, with no fill or round crop. */
 const plainImageClassName = '[&_img]:rounded-none [&_img]:bg-transparent [&_img]:object-contain';
 
-/** The welcome icon's tile: a card with a brand glow, or nothing but its size. */
+/** The welcome icon's tile: a card with a brand glow around a 54px mark, or the 56px mark alone. */
 const tileClassName = {
   framed:
     'bg-surface-card border-border-light shadow-brand-purple/15 relative flex size-16 items-center justify-center rounded-2xl border shadow-lg',
-  plain: `relative flex size-16 items-center justify-center ${plainImageClassName}`,
+  plain: `relative flex size-14 items-center justify-center ${plainImageClassName}`,
+} as const;
+
+const markClassName = {
+  framed: 'size-13.5 dark:after:shadow-none',
+  plain: 'size-full',
 } as const;
 
 /** Stable references: fresh literals re-initialized SplitText's springs and
@@ -216,16 +221,18 @@ export default function Landing({
   if (starters != null) {
     const title = name || greetingText;
     return (
-      <div className="flex h-full w-full flex-col items-center overflow-y-auto pt-21 pb-6">
+      <div className="flex h-full w-full flex-col items-center overflow-y-auto pt-30 pb-6">
         <div ref={contentRef} className="flex w-full flex-col items-center px-2">
           {showIcon && (
             <div className={framed ? tileClassName.framed : tileClassName.plain}>
-              <div className="size-13.5 dark:after:shadow-none">{entityIcon}</div>
+              <div className={framed ? markClassName.framed : markClassName.plain}>
+                {entityIcon}
+              </div>
               {birthdayIcon}
             </div>
           )}
           {/* SplitText and Description inherit their type and color from these wrappers. */}
-          <div className="text-text-primary mt-4 text-center text-4xl font-semibold">
+          <div className="text-text-primary font-display mt-2 text-center text-2xl leading-9 font-semibold">
             <SplitText
               key={`split-text-${title}${!name && user?.name ? '-user' : ''}`}
               text={title}
@@ -241,7 +248,7 @@ export default function Landing({
             />
           </div>
           {description ? (
-            <div className="animate-fadeIn text-text-secondary mt-2 max-w-136 text-center text-base font-normal">
+            <div className="animate-fadeIn text-text-secondary text-1sm mt-2 max-w-160 text-center leading-5.5 font-normal">
               <Description
                 allowMedia
                 description={description}
@@ -255,7 +262,7 @@ export default function Landing({
               cards line up with it. */}
           <div
             className={cn(
-              'mx-auto mt-18 w-full sm:px-2',
+              'mx-auto mt-12 w-full sm:px-2',
               maximizeChatSpace
                 ? 'max-w-full'
                 : 'sm:max-w-[min(48rem,100cqw_-_2rem)] xl:max-w-[min(56rem,100cqw_-_2rem)]',

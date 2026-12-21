@@ -134,8 +134,10 @@ export default function ComposerFrame({
                 /* The temporary accent layers a series-6 tint over the opaque surface, at half
                    alpha in the standard palettes and opaque in the contrast modes, where only
                    that clears the 3:1 non-text floor. */
-                isTemporary &&
-                  'border-series-6/50 from-series-6/10 to-series-6/10 high-contrast:border-series-6 bg-linear-to-b',
+                isTemporary
+                  ? 'border-series-6/50 from-series-6/10 to-series-6/10 high-contrast:border-series-6 bg-linear-to-b'
+                  : /* The theme's `composerStroke` edge; the temporary accent keeps its own. */
+                    'composer-stroke',
               )}
             >
               {children}

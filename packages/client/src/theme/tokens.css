@@ -392,6 +392,24 @@
   }
 }
 
+/* A theme whose `composerStroke` names a gradient paints the composer surface's edge with it: the
+ * border turns clear and a surface-colored layer over the padding box leaves the gradient showing
+ * only through the border ring. The default `none`, and a browser without style queries, keep the
+ * flat `border-light` edge. Background images and clips only, so the surface's fill still comes
+ * from its own background color. */
+@utility composer-stroke {
+  @container not style(--theme-composer-stroke: none) {
+    &:is(:root *) {
+      border-color: transparent;
+      background-image:
+        linear-gradient(var(--color-surface-composer), var(--color-surface-composer)),
+        var(--theme-composer-stroke);
+      background-origin: border-box;
+      background-clip: padding-box, border-box;
+    }
+  }
+}
+
 /* A theme whose `fieldFocusStyle` is `border` swaps a focused field's edge color instead of
  * drawing a ring. Read, like the disabled style, from the `--theme-field-focus-style` property
  * the nearest themed root carries. */

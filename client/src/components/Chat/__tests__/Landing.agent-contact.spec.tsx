@@ -319,7 +319,8 @@ describe('Landing heading', () => {
       </RecoilRoot>,
     );
 
-    const tile = screen.getByTestId('convo-icon').closest('.size-16');
+    const tile = screen.getByTestId('convo-icon').closest('.size-14');
+    expect(tile).toBeInTheDocument();
     expect(tile).not.toHaveClass('bg-surface-card');
     expect(tile).not.toHaveClass('shadow-lg');
     expect(tile).not.toHaveClass('border');

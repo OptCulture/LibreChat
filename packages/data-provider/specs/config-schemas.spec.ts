@@ -1590,6 +1590,17 @@ describe('interfaceSchema', () => {
     expect(getConfigDefaults().interface?.landingIconFrame).toBe(true);
   });
 
+  it('accepts a composer placeholder as text or per-language text', () => {
+    const text = 'Ask Xio to analyse, create, explore, or get things done...';
+    expect(interfaceSchema.parse({ composerPlaceholder: text }).composerPlaceholder).toBe(text);
+    expect(
+      interfaceSchema.parse({ composerPlaceholder: { en: text, de: 'Frag Xio...' } })
+        .composerPlaceholder,
+    ).toEqual({ en: text, de: 'Frag Xio...' });
+    expect(interfaceSchema.parse({})).not.toHaveProperty('composerPlaceholder');
+    expect(interfaceSchema.safeParse({ composerPlaceholder: 42 }).success).toBe(false);
+  });
+
   it('accepts the conversation icons setting', () => {
     expect(interfaceSchema.parse({ conversationIcons: false }).conversationIcons).toBe(false);
     expect(interfaceSchema.parse({})).not.toHaveProperty('conversationIcons');

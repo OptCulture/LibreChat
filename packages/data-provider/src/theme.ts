@@ -566,6 +566,9 @@ const appearanceValidators = {
   destructiveStyle: (value: unknown) => value === 'fill' || value === 'soft',
   /** A closed list: each value names a backdrop the app may provide. */
   welcomeBackdrop: (value: unknown) => value === 'none' || value === 'dots',
+  /** `none` keeps the composer's flat `border-light` edge; a `linear-gradient(...)` paints it. */
+  composerStroke: (value: unknown) =>
+    value === 'none' || (typeof value === 'string' && isLinearGradient(value)),
 } satisfies Record<string, (value: unknown) => boolean>;
 
 export type ThemeAppearanceToken = keyof typeof appearanceValidators;

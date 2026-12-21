@@ -330,6 +330,7 @@ export const themeAppearanceProperties: Readonly<
   /** Appended, not slotted in: the cache pin's fixtures give each role the accepted value at
    *  its position in this map, so inserting a role mid-map re-pairs every role after it. */
   welcomeBackdrop: '--theme-welcome-backdrop',
+  composerStroke: '--theme-composer-stroke',
 });
 
 export const defaultAppearance: IThemeAppearance = Object.freeze({
@@ -445,6 +446,7 @@ export const defaultAppearance: IThemeAppearance = Object.freeze({
   insetBorderAlpha: '1',
   destructiveStyle: 'fill',
   welcomeBackdrop: 'none',
+  composerStroke: 'none',
 });
 
 /**

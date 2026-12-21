@@ -834,6 +834,12 @@ export interface IThemeAppearance {
    * otherwise, so a theme can ask for it before the build provides it.
    */
   welcomeBackdrop: 'none' | 'dots';
+  /**
+   * The composer surface's edge. `none` (the default) keeps its flat `border-light` stroke; a
+   * `linear-gradient(...)` paints the edge with that gradient instead. A temporary chat keeps
+   * its own accent edge either way.
+   */
+  composerStroke: string;
 }
 
 export interface ThemeModeDefinition {

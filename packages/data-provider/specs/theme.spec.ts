@@ -126,6 +126,29 @@ describe('field fill roles in a theme definition', () => {
   });
 });
 
+describe('composer stroke role in a theme definition', () => {
+  it('accepts `none` and a linear gradient', () => {
+    const theme = definition({
+      light: { composerStroke: 'linear-gradient(90deg, #d2c9ff, #ffd792)' },
+      dark: { composerStroke: 'none' },
+    });
+
+    expect(deploymentThemeSchema.safeParse(theme).success).toBe(true);
+    expect(messages(theme)).toEqual([]);
+  });
+
+  it.each([
+    '#d2c9ff',
+    'radial-gradient(#d2c9ff, #ffd792)',
+    'linear-gradient(90deg, #d2c9ff, #ffd792), url(x.png)',
+    'linear-gradient(90deg, #d2c9ff, #ffd792); color: red',
+  ])('rejects %s', (value) => {
+    expect(messages(definition({ light: { composerStroke: value } }))).toEqual([
+      `Invalid appearance value for composerStroke: ${value}`,
+    ]);
+  });
+});
+
 describe('session hint', () => {
   it('round-trips an owner whose key carries the separator', () => {
     const hint = { expires: 1791000000000, owner: themeOwnerKey('user~1', 'acme') };
