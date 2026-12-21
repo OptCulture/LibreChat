@@ -5,7 +5,11 @@ import { ArchivedChatsModal } from '~/components/Nav/SettingsTabs/General/Archiv
 import { useLocalize } from '~/hooks';
 
 /** Archived Chats as its own sidebar icon, for `interface.customSidebar.showArchived`. */
-export default function ArchivedChatsButton({ side = 'right' }: { side?: 'left' | 'right' | 'bottom' }) {
+export default function ArchivedChatsButton({
+  side = 'right',
+}: {
+  side?: 'left' | 'right' | 'bottom';
+}) {
   const localize = useLocalize();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -23,7 +27,7 @@ export default function ArchivedChatsButton({ side = 'right' }: { side?: 'left' 
             variant="nav"
             aria-label={label}
             data-testid="nav-archived-chats"
-            className="h-9 w-9 shrink-0 rounded-lg"
+            className="h-9 w-9 shrink-0"
             onClick={() => setOpen(true)}
           >
             <Archive className="text-text-primary h-5 w-5" aria-hidden="true" />

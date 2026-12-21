@@ -14,8 +14,8 @@ import AgentContact from '~/components/Agents/AgentContact';
 import ConvoIcon from '~/components/Endpoints/ConvoIcon';
 import { announceGreetingSettled } from './welcome';
 
-const iconContainerClassName = 'relative flex h-full items-center justify-center text-text-primary';
-const containerClassName = `${iconContainerClassName} rounded-full bg-presentation`;
+const iconContainerClassName = 'relative flex h-full items-center justify-center';
+const containerClassName = `${iconContainerClassName} rounded-full bg-presentation text-text-primary`;
 /** No frame: the avatar image keeps its own shape, with no fill or round crop. */
 const plainImageClassName = '[&_img]:rounded-none [&_img]:bg-transparent [&_img]:object-contain';
 
@@ -189,7 +189,7 @@ export default function Landing({
       <HatGlasses className="text-text-primary h-2/3 w-2/3" aria-hidden="true" />
     </div>
   ) : (
-    <div className={iconContainer}>
+    <div className={cn(iconContainer, 'text-text-primary')}>
       <ConvoIcon
         agentsMap={agentsMap}
         assistantMap={assistantMap}
