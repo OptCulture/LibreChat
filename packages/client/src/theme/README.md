@@ -458,6 +458,12 @@ Each status family has a foreground, a `-subtle` background, a `-border`, and a
   `--theme-welcome-backdrop` property `applyTheme` writes on the root, so the
   backdrop follows a theme swap without any component naming a theme. A
   backdrop honors `prefers-reduced-motion`.
+- `composerStroke` - The composer surface's edge. `none` (the default) keeps the
+  flat `border-light` stroke; a `linear-gradient(...)` paints the edge with that
+  gradient through the `composer-stroke` utility, read from the
+  `--theme-composer-stroke` property with a CSS style query. A temporary chat
+  keeps its own accent edge, and a browser without style queries keeps the flat
+  stroke.
   `Label` reads `labelSize` (follows `textSm`), `labelLeading` and
   `labelFontWeight` (`inherit` by default, so a label keeps the weight around it).
 - `text-badge-label` - The shared `Badge`'s resting label ink; a hovered or selected

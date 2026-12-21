@@ -1,4 +1,9 @@
-import { COLOR_MODE_FROM_URL_ATTRIBUTE, injectColorModeHandoff } from './handoff';
+import {
+  DEFAULT_COLOR_MODE_ATTRIBUTE,
+  COLOR_MODE_FROM_URL_ATTRIBUTE,
+  injectColorModeHandoff,
+  injectDefaultColorMode,
+} from './handoff';
 
 const SHELL =
   '<!DOCTYPE html><html lang="en-US"><head><title>LibreChat</title>' +
@@ -29,5 +34,27 @@ describe('injectColorModeHandoff', () => {
     const html = injectColorModeHandoff(SHELL, true).replace(/lang="en-US"/g, 'lang="de"');
 
     expect(html).toContain(`<html ${COLOR_MODE_FROM_URL_ATTRIBUTE} lang="de">`);
+  });
+});
+
+describe('injectDefaultColorMode', () => {
+  it('marks the root element with a light or dark default', () => {
+    expect(injectDefaultColorMode(SHELL, 'light')).toContain(
+      `<html ${DEFAULT_COLOR_MODE_ATTRIBUTE}="light" lang="en-US">`,
+    );
+    expect(injectDefaultColorMode(SHELL, 'dark')).toContain(
+      `<html ${DEFAULT_COLOR_MODE_ATTRIBUTE}="dark" lang="en-US">`,
+    );
+  });
+
+  it('leaves the shell untouched for system, unset or unknown modes', () => {
+    expect(injectDefaultColorMode(SHELL, 'system')).toBe(SHELL);
+    expect(injectDefaultColorMode(SHELL, undefined)).toBe(SHELL);
+    expect(injectDefaultColorMode(SHELL, '"><script>')).toBe(SHELL);
+  });
+
+  it('marks the shell only once', () => {
+    const once = injectDefaultColorMode(SHELL, 'light');
+    expect(injectDefaultColorMode(once, 'light')).toBe(once);
   });
 });

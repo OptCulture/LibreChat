@@ -194,6 +194,7 @@ export const DEPLOYMENT_ONLY_CONFIG_PATHS: Readonly<Record<string, DeploymentOnl
   includedTools: 'operator',
   filteredTools: 'operator',
   'interface.colorModeFromUrl': 'startup',
+  'interface.defaultColorMode': 'startup',
   'fileConfig.skills.deletionCleanupConcurrency': 'operator',
   'registration.openidDiscovery': 'startup',
   'registration.oauthStateTtlMs': 'startup',
@@ -3592,6 +3593,8 @@ export const interfaceSchema = z
     autoSubmitFromUrl: z.boolean().optional(),
     /** Accept `?theme=dark|light|system` on an entry link as the user's colour mode, so another app can hand its mode over. */
     colorModeFromUrl: z.boolean().optional(),
+    /** The colour mode a user starts in before choosing one; `system` follows the OS. */
+    defaultColorMode: z.enum(['system', 'light', 'dark']).optional(),
     retentionMode: z.nativeEnum(RetentionMode).default(RetentionMode.TEMPORARY),
     retainAgentFiles: z.boolean().optional(),
     runCode: z.boolean().optional(),
@@ -3853,6 +3856,7 @@ export const interfaceSchema = z
     temporaryChat: true,
     autoSubmitFromUrl: true,
     colorModeFromUrl: false,
+    defaultColorMode: 'system',
     runCode: true,
     webSearch: true,
     contextUsage: true,
