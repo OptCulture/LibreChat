@@ -3543,6 +3543,8 @@ export const interfaceSchema = z
     customSidebar: customSidebarSchema.optional(),
     mcpServers: mcpServersSchema.optional(),
     modelSelect: z.boolean().optional(),
+    /** Set to false to keep the header's model spec selector hidden; specs still apply. */
+    specSelector: z.boolean().optional(),
     /** Set to false during a rolling upgrade, until every API replica supports title ownership and old title jobs drain. */
     runningChatRename: z.boolean().default(true),
     /** Milliseconds between syntax highlights while a code block streams. */
@@ -3833,6 +3835,7 @@ export const interfaceSchema = z
   })
   .prefault({
     modelSelect: true,
+    specSelector: true,
     runningChatRename: true,
     codeHighlightThrottleMs: DEFAULT_CODE_HIGHLIGHT_THROTTLE_MS,
     agentSelectorLimit: DEFAULT_AGENT_SELECTOR_LIMIT,

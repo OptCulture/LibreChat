@@ -199,6 +199,17 @@ describe('loadDefaultInterface', () => {
     expect(light?.defaultColorMode).toBe('light');
   });
 
+  it('shows the spec selector by default and keeps it hidden when configured', async () => {
+    const unset = await loadDefaultInterface({ config: {}, configDefaults: getConfigDefaults() });
+    const hidden = await loadDefaultInterface({
+      config: { interface: { specSelector: false } },
+      configDefaults: getConfigDefaults(),
+    });
+
+    expect(unset?.specSelector).toBe(true);
+    expect(hidden?.specSelector).toBe(false);
+  });
+
   it('preserves a disabled build info flag', async () => {
     const config: Partial<TCustomConfig> = {
       interface: {
