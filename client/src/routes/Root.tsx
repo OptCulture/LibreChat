@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, startTransition } from 'react';
 import { useRecoilValue } from 'recoil';
 import { Outlet } from 'react-router-dom';
-import { useMediaQuery } from '@librechat/client';
+import { Spinner, useMediaQuery } from '@librechat/client';
 import {
   useFileMap,
   useAgentsMap,
@@ -142,7 +142,12 @@ function RootLayout() {
   const agentsMap = useAgentsMap({ isAuthenticated });
   const fileMap = useFileMap({ isAuthenticated });
 
-  const { data: config, isSuccess: isConfigReady, error: configError } = useGetStartupConfig();
+  const {
+    data: config,
+    isSuccess: isConfigReady,
+    error: configError,
+    isInitialLoading: isConfigLoading,
+  } = useGetStartupConfig();
   const { data: termsData } = useUserTermsQuery({
     enabled: isAuthenticated && config?.interface?.termsOfService?.modalAcceptance === true,
   });
@@ -177,6 +182,22 @@ function RootLayout() {
 
   if (!isAuthenticated) {
     return null;
+  }
+
+  /** The sidebar, header and welcome screen all read the startup config; drawing them before
+   *  it arrives shows the default layout for a moment and then swaps it for the configured
+   *  one. Only the first fetch waits: the query never goes stale, and a failed fetch falls
+   *  through to the layout as before. */
+  if (isConfigLoading) {
+    return (
+      <div
+        className="flex h-dvh w-full items-center justify-center"
+        role="status"
+        aria-live="polite"
+      >
+        <Spinner tone="primary" />
+      </div>
+    );
   }
 
   return (
