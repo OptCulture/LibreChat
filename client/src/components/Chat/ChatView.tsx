@@ -1,7 +1,8 @@
-import { memo, useEffect, useMemo } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { useRecoilValue } from 'recoil';
 import { useForm } from 'react-hook-form';
+import { Spinner } from '@librechat/client';
 import { useParams } from 'react-router-dom';
 import { Constants } from 'librechat-data-provider';
 import { ChatScreen, QueuedTurnPortalProvider } from '@librechat/chat/components';
@@ -161,6 +162,34 @@ function ChatViewPane({
     }),
     [target, addedTarget, addedChatHelpers.conversation],
   );
+
+  /** A new chat waits for its first target (the default agent, assistant or model) before
+   *  drawing, so the welcome screen does not flash an unselected state ("Select a model",
+   *  the plain greeting) and then jump to the target's own layout. Only the first resolve
+   *  per conversation waits: switching the target afterwards keeps the screen and composer. */
+  const [settled, setSettled] = useState<string | undefined>();
+  const resolved = readiness.ready || readiness.failed;
+  useEffect(() => {
+    if (resolved) setSettled(conversationId);
+  }, [resolved, conversationId]);
+  const holdLanding =
+    !routedConversation &&
+    !resolved &&
+    settled !== conversationId &&
+    !!chat.conversation?.endpoint &&
+    !messages?.length;
+
+  if (holdLanding) {
+    return (
+      <div
+        className="flex h-full w-full items-center justify-center"
+        role="status"
+        aria-live="polite"
+      >
+        <Spinner tone="primary" />
+      </div>
+    );
+  }
 
   return (
     <TargetContext.Provider value={readiness}>
