@@ -4,11 +4,13 @@ import { useGetStartupConfig } from '~/data-provider';
 
 const defaultInterface = getConfigDefaults().interface;
 
-/** The selector has nothing to offer when model selection is off and no model specs exist. */
+/** The selector has nothing to offer when model selection is off and no model specs are shown:
+ *  none exist, or `interface.specSelector` keeps them out of the header. */
 export function isModelSelectorShown(startupConfig?: TStartupConfig | null): boolean {
   const interfaceConfig = startupConfig?.interface ?? defaultInterface;
   const modelSpecs = startupConfig?.modelSpecs?.list ?? [];
-  return interfaceConfig.modelSelect !== false || modelSpecs.length > 0;
+  const specsShown = interfaceConfig.specSelector !== false && modelSpecs.length > 0;
+  return interfaceConfig.modelSelect !== false || specsShown;
 }
 
 /** `interface.messageAuthor`: a response need not name the conversation's own agent, always
