@@ -1,7 +1,7 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 import { ChatSettingsContext, defaultChatSettings } from '~/Providers/ChatSettingsContext';
-import { render, screen } from 'test/layout-test-utils';
+import { render, screen, waitFor } from 'test/layout-test-utils';
 import ChatView from '../ChatView';
 
 const mockParams = jest.fn();
@@ -10,6 +10,8 @@ const mockChatFormProps = jest.fn();
 const mockAskHostSaveDrafts = jest.fn();
 const mockLandingProps = jest.fn();
 let mockStarters: string[] = [];
+const resolvedTarget = { ready: true, pending: false, failed: false, retry: jest.fn() };
+let mockTarget = resolvedTarget;
 
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
@@ -24,7 +26,7 @@ jest.mock('~/hooks/AuthContext', () => ({
 
 jest.mock('~/hooks/Chat/target', () => ({
   __esModule: true,
-  default: () => ({ ready: true, pending: false, failed: false, retry: jest.fn() }),
+  default: () => mockTarget,
 }));
 
 jest.mock('~/data-provider', () => ({
@@ -362,5 +364,66 @@ describe('ChatView conversation starters', () => {
     expect(mockChatFormProps).toHaveBeenLastCalledWith(
       expect.objectContaining({ centerFormOnLanding: false }),
     );
+  });
+});
+
+describe('ChatView first target load', () => {
+  const pending = { ready: false, pending: true, failed: false, retry: jest.fn() };
+  /** ChatView is memoized, so a rerender needs a new prop to read the changed target. */
+  const nextProps = { historyReady: true };
+
+  beforeEach(() => {
+    mockParams.mockReturnValue({ conversationId: 'new' });
+    mockConversation.mockReturnValue({ conversationId: 'new', endpoint: 'agents' });
+    mockLandingProps.mockClear();
+    mockChatFormProps.mockClear();
+  });
+
+  afterEach(() => {
+    mockTarget = resolvedTarget;
+  });
+
+  test('shows one loader instead of an unselected welcome screen', async () => {
+    mockTarget = pending;
+
+    const { rerender } = render(<ChatView />);
+
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(mockLandingProps).not.toHaveBeenCalled();
+    expect(mockChatFormProps).not.toHaveBeenCalled();
+
+    mockTarget = resolvedTarget;
+    rerender(<ChatView {...nextProps} />);
+
+    await waitFor(() => expect(mockLandingProps).toHaveBeenCalled());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  test('keeps the welcome screen when the target changes after it settled', async () => {
+    const { rerender } = render(<ChatView />);
+    await waitFor(() => expect(mockLandingProps).toHaveBeenCalled());
+
+    mockTarget = pending;
+    rerender(<ChatView {...nextProps} />);
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  test('shows the welcome screen when the target fails, so it can offer a retry', () => {
+    mockTarget = { ready: false, pending: false, failed: true, retry: jest.fn() };
+
+    render(<ChatView />);
+
+    expect(mockLandingProps).toHaveBeenCalled();
+  });
+
+  test('never holds a routed conversation, whose messages show as they arrive', () => {
+    mockTarget = pending;
+    mockParams.mockReturnValue({ conversationId: 'convo-1' });
+    mockConversation.mockReturnValue({ conversationId: 'convo-1', endpoint: 'agents' });
+
+    render(<ChatView />);
+
+    expect(mockChatFormProps).toHaveBeenCalled();
   });
 });
