@@ -174,3 +174,44 @@ mcpServers:
 The internal MCP reads the roles from that token on every call. A user without a stored token gets
 an empty bearer and the MCP refuses write tools. Not yet verified: that a long-lived MCP connection
 picks up a refreshed token after the user signs in again (reconnect on sign-in if it does not).
+
+## Approve button backend (Draft-only guard)
+
+The MCP only activates a campaign, or sends a test message, when the call carries a signed
+`approval`. `POST /api/p3/approval` (logged-in P3 users only, mounted when `P3_SSO_ENABLED`) makes it:
+
+- Body `{ "tool": "schedule_email_campaign" | "send_campaign_test" | "send_test_message", "payload": <exactly what the model sent to the tool> }`.
+- Reply `{ "approval": "<token>" }`, valid for that user, tool and payload for 10 minutes, once.
+- Set the same random `MCP_APPROVAL_SECRET` here and on the internal MCP. Never expose it to the browser.
+
+The Approve button calls this when the user clicks it, then gives the token to the model as the
+`approval` argument (with `status: "Active"` for a campaign). If the model changes any field after
+approval, the MCP refuses and the user must approve again. The format mirrors oc-mcp
+`common/approval.py`; both sides must change together. Number formatting differs for values like
+`1.0` (Python) and `1` (JS): keep numeric fields in the payload integer or string.
+
+### The Approve button (client)
+
+LibreChat's existing tool-approval card is the Approve button. Turn it on for the guarded tools in
+`librechat.yaml`, under `endpoints.agents` (replace `optculture-internal` with the MCP server's name):
+
+```yaml
+endpoints:
+  agents:
+    toolApproval:
+      enabled: true
+      mode: default
+      ask:
+        - "mcp:optculture-internal:schedule_email_campaign"
+        - "mcp:optculture-internal:send_campaign_test"
+        - "mcp:optculture-internal:send_test_message"
+      allowAlways: false   # every activation and test send needs its own click
+      reason: "Review {tool} before it goes out."
+```
+
+When the user approves or edits one of those calls, `client/src/utils/p3Approval.ts` asks
+`POST /api/p3/approval` to sign the exact arguments they saw and resumes the run with an `edit`
+decision that adds `approval` to the arguments. Other tools are untouched. If signing fails the
+decision is sent unchanged and the MCP refuses the call and says why. Note that every call to
+`schedule_email_campaign` pauses for review, including draft saves, because the card can't tell a
+draft from an activation before the call is made.

@@ -6,6 +6,7 @@ import { useResumeSubmit as resumeWithHost } from '@librechat/chat/components';
 import type { ApprovalResumeHost } from '@librechat/chat/react';
 import { useSubmitAskAnswerMutation, useSubmitToolApprovalMutation } from '~/data-provider';
 import { useChatSettings } from '~/Providers/ChatSettingsContext';
+import { attachP3Approvals } from '~/utils/p3Approval';
 import { ChatContext } from '~/Providers/ChatContext';
 
 export {
@@ -73,7 +74,11 @@ export function useChatApprovalHost(): ApprovalResumeHost {
         };
       },
       submitToolApproval: (body, callbacks) => {
-        latest.current.approvalMutation.mutate(body, callbacks);
+        /** Guarded OptCulture tools (activate, test send) get a signed approval for what the user saw */
+        const messages = latest.current.chatContext?.getMessages?.() ?? undefined;
+        attachP3Approvals(body, messages)
+          .catch(() => body)
+          .then((signed) => latest.current.approvalMutation.mutate(signed, callbacks));
       },
       submitAskAnswer: (body, callbacks) => {
         latest.current.askMutation.mutate(body, callbacks);
