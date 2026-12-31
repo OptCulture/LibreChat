@@ -529,6 +529,9 @@ const startServer = async () => {
   app.use('/api/channels', routes.channels);
   app.use('/api/banner', routes.banner);
   app.use('/api/memories', routes.memories);
+  if (p3SsoEnabled) {
+    app.use('/api/p3/approval', require('./routes/p3Approval'));
+  }
   app.use('/api/schedules', rejectScheduleWritesUntilReady, routes.schedules);
   app.use('/api/permissions', routes.accessPermissions);
 
